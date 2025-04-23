@@ -7,4 +7,4 @@
 7. [RuleManager](https://github.com/convertcom/javascript-sdk/wiki/RuleManager)
 8. [ApiManager](https://github.com/convertcom/javascript-sdk/wiki/ApiManager)
 9. [EventManager](https://github.com/convertcom/javascript-sdk/wiki/EventManager)
-10. [Config / Types](https://github.com/convertcom/javascript-sdk/wiki/ConfigTypesManager)
+10. [Config / Types](https://github.com/convertcom/javascript-sdk/wiki/ConfigTypes)

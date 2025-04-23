@@ -317,4 +317,4 @@ We've now explored all the major managers and core components of the Convert SDK
 
 To wrap things up, let's take a closer look at the configuration options you can pass when creating the `ConvertSDK` instance and the common data types used throughout the SDK.
 
-Ready to configure? Let's dive into the final details in [Chapter 10: Config / Types](https://github.com/convertcom/javascript-sdk/wiki/ConfigTypesManager)!
+Ready to configure? Let's dive into the final details in [Chapter 10: Config / Types](https://github.com/convertcom/javascript-sdk/wiki/ConfigTypes)!

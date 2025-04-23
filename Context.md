@@ -110,8 +110,7 @@ sequenceDiagram
     Note right of ExpManager: Checks rules, performs bucketing...
     ExpManager-->>-Context: Return variation object (e.g., variation-B)
     Context->>+EventManager: fire(BUCKETING, {details...})
-    EventManager-->>-Context:
-    Context-->>-YourCode: Return variation object
+    EventManager-->>-Context: Context-->>-YourCode: Return variation object
 ```
 
 **Code Peek:**

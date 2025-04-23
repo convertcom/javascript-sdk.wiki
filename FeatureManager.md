@@ -116,24 +116,34 @@ sequenceDiagram
     participant DataMgr as DataManager
     participant BucketingEtc as Bucketing/Rules
 
-    YourCode->>+Context: runFeature('dark-mode', ...)
-    Context->>+FeatureMgr: runFeature('user123', 'dark-mode', ...)
+    YourCode->>Context: runFeature('dark-mode', ...)
+    activate Context
+    Context->>FeatureMgr: runFeature('user123', 'dark-mode', ...)
+    activate FeatureMgr
     FeatureMgr->>FeatureMgr: runFeatures('user123', ..., {features: ['dark-mode']})
-    FeatureMgr->>+DataMgr: Get relevant experiences for 'dark-mode'
-    DataMgr-->>-FeatureMgr: List of Experiences (e.g., Exp1, Exp2)
+    FeatureMgr->>DataMgr: Get relevant experiences for 'dark-mode'
+    activate DataMgr
+    DataMgr-->>FeatureMgr: List of Experiences (e.g., Exp1, Exp2)
+    deactivate DataMgr
     loop For Each Experience (Exp1, Exp2)
-        FeatureMgr->>+DataMgr: getBucketing('user123', Exp.key, ...)
-        DataMgr->>+BucketingEtc: Check rules & perform bucketing
-        BucketingEtc-->>-DataMgr: Return Variation (or RuleError)
-        DataMgr-->>-FeatureMgr: Return Variation (e.g., VarA for Exp1)
+        FeatureMgr->>DataMgr: getBucketing('user123', Exp.key, ...)
+        activate DataMgr
+        DataMgr->>BucketingEtc: Check rules & perform bucketing
+        activate BucketingEtc
+        BucketingEtc-->>DataMgr: Return Variation (or RuleError)
+        deactivate BucketingEtc
+        DataMgr-->>FeatureMgr: Return Variation (e.g., VarA for Exp1)
+        deactivate DataMgr
         Note over FeatureMgr: Inspect VarA's changes. Does it enable 'dark-mode'?
     end
     alt 'dark-mode' was enabled by some variation
-        FeatureMgr-->>-Context: Return BucketedFeature (status: 'enabled', variables: {...})
+        FeatureMgr-->>Context: Return BucketedFeature (status: 'enabled', variables: {...})
     else 'dark-mode' was not enabled
-        FeatureMgr-->>-Context: Return BucketedFeature (status: 'disabled')
+        FeatureMgr-->>Context: Return BucketedFeature (status: 'disabled')
     end
-    Context-->>-YourCode: Return BucketedFeature object
+    deactivate FeatureMgr
+    Context-->>YourCode: Return BucketedFeature object
+    deactivate Context
 ```
 
 The key idea is that features are often switched on/off *as part of* the variations within experiences. `FeatureManager` figures out which features are enabled by checking the outcome of the visitor's bucketing across relevant experiences.

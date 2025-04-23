@@ -167,9 +167,8 @@ sequenceDiagram
     Note right of EventMgr: Found listener 'callbackForPromise'
     EventMgr->>Core: Execute callbackForPromise()
     Core->>UserCode: Resolve the onReady() Promise
-    EventMgr-->>-Core:
+    EventMgr-->>-Core: 
     UserCode-->>UserCode: .then() block runs
-
 ```
 
 ## Code Dive: EventManager Implementation

@@ -78,19 +78,28 @@ sequenceDiagram
     participant RuleManager as RuleManager
     participant BucketManager as BucketingManager
 
-    Context->>+ExpManager: selectVariation('user123', 'headline-test', {...})
-    ExpManager->>+DataManager: getBucketing('user123', 'headline-test', {...})
+    Context->>ExpManager: selectVariation('user123', 'headline-test', {...})
+    activate ExpManager
+    ExpManager->>DataManager: getBucketing('user123', 'headline-test', {...})
+    activate DataManager
     Note right of DataManager: Fetches experience data
-    DataManager->>+RuleManager: Check rules for 'user123' against 'headline-test' rules
-    RuleManager-->>-DataManager: Rules Pass/Fail
+    DataManager->>RuleManager: Check rules for 'user123' against 'headline-test' rules
+    activate RuleManager
+    RuleManager-->>DataManager: Rules Pass/Fail
+    deactivate RuleManager
+    
     alt Rules Pass
-        DataManager->>+BucketManager: Determine variation for 'user123' based on traffic split
-        BucketManager-->>-DataManager: Return chosen variation (e.g., 'variation-B')
-        DataManager-->>-ExpManager: Return variation object
+        DataManager->>BucketManager: Determine variation for 'user123' based on traffic split
+        activate BucketManager
+        BucketManager-->>DataManager: Return chosen variation (e.g., 'variation-B')
+        deactivate BucketManager
+        DataManager-->>ExpManager: Return variation object
     else Rules Fail
-        DataManager-->>-ExpManager: Return RuleError
+        DataManager-->>ExpManager: Return RuleError
     end
-    ExpManager-->>-Context: Return variation object or error
+    deactivate DataManager
+    ExpManager-->>Context: Return variation object or error
+    deactivate ExpManager
 ```
 
 As you can see, `ExperienceManager` acts primarily as an entry point that quickly hands off the complex logic to the [DataManager](https://github.com/convertcom/javascript-sdk/wiki/DataManager), which coordinates the rule checking and bucketing specialists.

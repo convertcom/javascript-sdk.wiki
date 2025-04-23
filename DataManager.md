@@ -98,17 +98,17 @@ Let's peek inside the library.
 ```mermaid
 graph LR
     DM[DataManager]
-    Cache[Internal Cache (_bucketedVisitors Map)]
-    DSM[DataStoreManager (Optional)]
+    cache["Internal Cache (_bucketedVisitors Map)"]
+    dsm["DataStoreManager (Optional)"]
     Store[(Persistent Store <br/> e.g., Cookies, localStorage)]
 
     subgraph DataManager Scope
-        DM -- Reads/Writes --> Cache
-        DM -- Reads/Writes --> DSM
+        DM -- Reads/Writes --> cache
+        DM -- Reads/Writes --> dsm
     end
 
     subgraph External Persistence
-        DSM -- Reads/Writes --> Store
+        dsm -- Reads/Writes --> Store
     end
 
     style Store fill:#eee,stroke:#333,stroke-width:1px

@@ -142,15 +142,12 @@ sequenceDiagram
     ApiMgr-->>-SDK: Returns Promise<data>
     SDK->>SDK: await data
     SDK->>+DataMgr: Set received data
-    DataMgr-->>-SDK:
-    SDK->>+EventMgr: fire(SystemEvents.READY)
-    EventMgr-->>-SDK:
-    Note left of UserCode: Meanwhile, UserCode calls onReady()
+    DataMgr-->>-SDK: SDK->>+EventMgr: fire(SystemEvents.READY)
+    EventMgr-->>-SDK: Note left of UserCode: Meanwhile, UserCode calls onReady()
     UserCode->>SDK: onReady()
     SDK-->>UserCode: Returns Promise
     Note right of EventMgr: READY event triggers resolution
     UserCode-->>UserCode: Promise resolves, .then() block runs
-
 ```
 
 Let's look at snippets of the actual code involved:

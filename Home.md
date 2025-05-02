@@ -4,7 +4,7 @@ The Convert Javascript SDK allows developers to easily integrate **A/B testing**
 It helps manage different user *experiences* and *features* based on visitor data and defined rules, while also tracking visitor interactions and *conversions*.
 
 
-**Source Repository:** [packages](https://github.com/convertcom/javascript-sdk/packages)
+**Source Repository:** [packages](https://github.com/convertcom/javascript-sdk/tree/main/packages)
 
 ```mermaid
 flowchart TD

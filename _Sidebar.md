@@ -13,4 +13,4 @@
 
 **Integration Guides**
 
-- [Server-Side llms.txt Testing](https://github.com/convertcom/javascript-sdk/wiki/LLMTesting.md)
+- [Server-Side llms.txt Testing](https://github.com/convertcom/javascript-sdk/wiki/LLMTesting)

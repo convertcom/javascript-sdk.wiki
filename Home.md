@@ -45,7 +45,12 @@ flowchart TD
     A0 -- "Uses" --> A2
 ```
 
-## Chapters
+## User Guide
+
+- [User Guide](https://github.com/convertcom/javascript-sdk/wiki/UserGuide) — Installation, configuration, and API reference for all SDK methods
+- [Data Model Reference](https://github.com/convertcom/javascript-sdk/wiki/DataModel) — Entity relationships: Experience, Variation, Change, Feature, Variable, Goal, Audience, Location
+
+## Core Modules
 
 1. [ConvertSDK / Core](https://github.com/convertcom/javascript-sdk/wiki/Core)
 2. [Context](https://github.com/convertcom/javascript-sdk/wiki/Context)
@@ -57,3 +62,7 @@ flowchart TD
 8. [ApiManager](https://github.com/convertcom/javascript-sdk/wiki/ApiManager)
 9. [EventManager](https://github.com/convertcom/javascript-sdk/wiki/EventManager)
 10. [Config / Types](https://github.com/convertcom/javascript-sdk/wiki/ConfigTypes)
+
+## Integration Guides
+
+- [Server-Side llms.txt Testing](https://github.com/convertcom/javascript-sdk/wiki/LLMTesting)

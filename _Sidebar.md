@@ -1,3 +1,8 @@
+**User Guide**
+
+- [User Guide](https://github.com/convertcom/javascript-sdk/wiki/UserGuide)
+- [Data Model Reference](https://github.com/convertcom/javascript-sdk/wiki/DataModel)
+
 **Core Modules**
 
 1. [ConvertSDK / Core](https://github.com/convertcom/javascript-sdk/wiki/Core)

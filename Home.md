@@ -65,4 +65,5 @@ flowchart TD
 
 ## Integration Guides
 
+- [Cloudflare Workers Edge Experimentation](https://github.com/convertcom/javascript-sdk/wiki/CloudflareWorkers)
 - [Server-Side llms.txt Testing](https://github.com/convertcom/javascript-sdk/wiki/LLMTesting)

@@ -91,7 +91,7 @@ The Convert FullStack SDK **already runs in Cloudflare Workers** without modific
 
 - **Cloudflare account** with Workers enabled (free tier works for development)
 - **Convert account** with a FullStack project and at least one active experience
-- **Node.js** ≥ 18 and **Wrangler** CLI (`npm install -g wrangler`)
+- **Node.js** ≥ 18 and **Wrangler** CLI (`yarn global add wrangler`)
 - Your **SDK key** in the format `ACCOUNT_ID/PROJECT_ID` (found in Convert app settings)
 
 ---
@@ -101,15 +101,15 @@ The Convert FullStack SDK **already runs in Cloudflare Workers** without modific
 ### 4.1 Create the Worker Project
 
 ```bash
-# Option A: From the demo
+# Option A: From the demo (works out of the box with staging credentials)
 cd javascript-sdk/demo/cloudflare-workers
-yarn install
+yarn install   # from the monorepo root
 
 # Option B: From scratch
 mkdir convert-edge-worker && cd convert-edge-worker
-npm init -y
-npm install @convertcom/js-sdk @convertcom/js-sdk-cloudflare
-npm install -D wrangler @cloudflare/workers-types typescript
+yarn init -y
+yarn add @convertcom/js-sdk @convertcom/js-sdk-cloudflare
+yarn add -D wrangler @cloudflare/workers-types typescript
 ```
 
 ### 4.2 Configure wrangler.toml
@@ -121,17 +121,34 @@ compatibility_date = "2024-12-01"
 
 [vars]
 CONVERT_SDK_KEY = "YOUR_ACCOUNT_ID/YOUR_PROJECT_ID"
+# Origin server URL — the Worker proxies to this and modifies the response.
+# For local testing with the demo's built-in origin server: "http://localhost:8888"
+# For production: "https://your-site.com"
+ORIGIN_URL = "https://your-site.com"
 ```
 
 That's it — no KV namespace needed for the basic setup. The SDK config is cached automatically at the Cloudflare edge using the native `fetch` cache.
 
+**Important:** The Worker must fetch pages from a separate origin server (via `ORIGIN_URL`), not from its own URL. Calling `fetch(request)` directly in a Worker loops back to itself. Use a helper like `fetchOrigin()` (see the [demo source](https://github.com/convertcom/javascript-sdk/tree/main/demo/cloudflare-workers)) to rewrite the request URL to the origin.
+
 ### 4.3 Development
 
-```bash
-# Start local development
-wrangler dev
+The demo includes a built-in origin server that serves HTML pages for testing:
 
-# Deploy to production
+```bash
+# Terminal 1: Start the origin server (serves test pages on port 8888)
+cd demo/cloudflare-workers
+yarn origin
+
+# Terminal 2: Start the Cloudflare Worker (proxies to the origin on port 8787)
+cd demo/cloudflare-workers
+yarn dev
+```
+
+Visit http://localhost:8787/ to see the demo in action. The demo is pre-configured with the Convert staging project and serves pages at `/`, `/events`, `/statistics`, and `/pricing`.
+
+```bash
+# Deploy to production (requires ORIGIN_URL to be a public URL)
 wrangler deploy
 ```
 
@@ -139,7 +156,7 @@ wrangler deploy
 
 ## 5. Utility Package Reference
 
-Install: `npm install @convertcom/js-sdk-cloudflare` (or `yarn add`)
+Install: `yarn add @convertcom/js-sdk-cloudflare`
 
 ### EdgeConfigCache
 
@@ -243,6 +260,22 @@ import {
   setCacheHeaders
 } from '@convertcom/js-sdk-cloudflare';
 
+interface Env {
+  CONVERT_SDK_KEY: string;
+  ORIGIN_URL: string;
+}
+
+// Rewrite the request URL to the origin server.
+// Without this, fetch(request) in a Worker loops back to itself.
+function fetchOrigin(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const origin = new URL(env.ORIGIN_URL);
+  url.hostname = origin.hostname;
+  url.port = origin.port;
+  url.protocol = origin.protocol;
+  return fetch(new Request(url.toString(), request));
+}
+
 let sdk: InstanceType<typeof ConvertSDK> | null = null;
 let sdkReadyPromise: Promise<InstanceType<typeof ConvertSDK>> | null = null;
 
@@ -250,7 +283,7 @@ async function getSDK(env: Env) {
   if (sdk) return sdk;
   if (sdkReadyPromise) return sdkReadyPromise;
   sdkReadyPromise = (async () => {
-    const config = await new EdgeConfigCache(env.SDK_KEY).getConfig();
+    const config = await new EdgeConfigCache(env.CONVERT_SDK_KEY).getConfig();
     sdk = new ConvertSDK({data: config, network: {tracking: true}});
     await sdk.onReady();
     return sdk;
@@ -268,11 +301,11 @@ export default {
     // Run experiment (deterministic bucketing — no persistence needed)
     const context = convert.createContext(visitorId);
     const variation = context.runExperience('homepage-hero-test', {
-      locationProperties: {url: new URL(request.url).pathname}
+      locationProperties: {location: 'homepage'}
     });
 
-    // Fetch origin
-    const originResponse = await fetch(request);
+    // Fetch origin (IMPORTANT: use fetchOrigin, not fetch(request))
+    const originResponse = await fetchOrigin(request, env);
 
     // Apply variation via HTMLRewriter
     let response = originResponse;
@@ -335,7 +368,11 @@ Serve a completely different origin page without the visitor seeing a redirect:
 
 ```typescript
 if (variation.key === 'new-checkout') {
+  const originUrl = new URL(env.ORIGIN_URL);
   const url = new URL(request.url);
+  url.hostname = originUrl.hostname;
+  url.port = originUrl.port;
+  url.protocol = originUrl.protocol;
   url.pathname = '/checkout-v2' + url.pathname.replace('/checkout', '');
   // Fetch the alternate page transparently (URL in browser doesn't change)
   return fetch(new Request(url.toString(), request));
@@ -348,7 +385,7 @@ For single-page applications, inject bucketing decisions as a global JS variable
 
 ```typescript
 const variations = context.runExperiences({
-  locationProperties: {url: new URL(request.url).pathname}
+  locationProperties: {location: 'homepage'}
 });
 
 const decisions = JSON.stringify(
@@ -384,7 +421,7 @@ Use feature flags to gate entire page sections:
 
 ```typescript
 const feature = context.runFeature('new-pricing-table', {
-  locationProperties: {url: '/pricing'}
+  locationProperties: {location: 'pricing'}
 });
 
 if (feature && typeof feature !== 'string' && feature.status === 'enabled') {
@@ -443,7 +480,7 @@ async function fetchWithEdgeCache(
   if (response) return response;
 
   // Cache miss: fetch from origin
-  response = await fetch(request);
+  response = await fetchOrigin(request, env);
   const cloned = new Response(response.body, response);
   cloned.headers.set('Cache-Control', 'public, max-age=300');
 
@@ -467,7 +504,7 @@ async function fetchWithEdgeCache(
 ```typescript
 // Don't cache personalised or authenticated pages
 if (request.headers.get('Authorization') || url.pathname.startsWith('/account/')) {
-  return fetch(request);
+  return fetchOrigin(request, env);
 }
 ```
 
@@ -557,11 +594,12 @@ curl https://cdn-4.convertexperiments.com/api/v1/config/YOUR_ACCOUNT_ID/YOUR_PRO
 
 ```typescript
 const variation = context.runExperience('my-test', {
-  locationProperties: {url: '/page'},    // must match site area rules
-  visitorProperties: {country: 'US'}     // must match audience rules
+  locationProperties: {location: 'events'}  // must match location rules configured in Convert
 });
 console.log('Result:', variation); // Will show the RuleError string if rules don't match
 ```
+
+**Note:** Location matching uses custom properties (e.g. `{location: 'events'}`), not URL paths. Check your Convert project's location rules to see what properties are expected.
 
 ### Tracking Events Not Appearing in Convert Dashboard
 
@@ -611,7 +649,7 @@ Yes. Use `context.runExperiences()` to get all variation decisions at once, then
 
 ```typescript
 const variations = context.runExperiences({
-  locationProperties: {url: url.pathname}
+  locationProperties: {location: 'homepage'}
 });
 
 let rewriter = new HTMLRewriter();
@@ -645,7 +683,7 @@ if (request.method === 'POST' && url.pathname === '/api/purchase') {
 
 ### What happens if the Worker throws an error?
 
-The demo wraps everything in a try/catch that falls back to `fetch(request)` — the unmodified origin page. Visitors always get a working page; experiments degrade gracefully.
+The demo wraps everything in a try/catch that falls back to `fetchOrigin(request, env)` — the unmodified origin page. Visitors always get a working page; experiments degrade gracefully.
 
 ### Why must I call `releaseQueues()` manually?
 

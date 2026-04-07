@@ -1,0 +1,58 @@
+{
+  "Quickstart.md": {
+    "title": "JavaScript / TypeScript Quickstart",
+    "slug": "javascript-quickstart",
+    "category_uri": "quickstarts",
+    "position": 1,
+    "excerpt": "Get running with the JS SDK in 5 minutes"
+  },
+  "Installation.md": {
+    "title": "Installation",
+    "slug": "javascript-installation",
+    "category_uri": "sdk-javascript",
+    "position": 1,
+    "excerpt": "Install via npm, yarn, or CDN"
+  },
+  "Initialization.md": {
+    "title": "Initialization",
+    "slug": "javascript-initialization",
+    "category_uri": "sdk-javascript",
+    "position": 2,
+    "excerpt": "Import patterns, SDK Key init, static config, onReady()"
+  },
+  "Configuration.md": {
+    "title": "Configuration Options",
+    "slug": "javascript-configuration",
+    "category_uri": "sdk-javascript",
+    "position": 3,
+    "excerpt": "Full SDK config reference"
+  },
+  "ConfigTypes.md": {
+    "title": "TypeScript Types",
+    "slug": "javascript-types",
+    "category_uri": "sdk-javascript",
+    "position": 4,
+    "excerpt": "TypeScript interfaces and type definitions"
+  },
+  "CodeExamples.md": {
+    "title": "Code Examples",
+    "slug": "javascript-code-examples",
+    "category_uri": "sdk-javascript",
+    "position": 5,
+    "excerpt": "Complete JS/TS examples for all SDK methods"
+  },
+  "BuildConfiguration.md": {
+    "title": "Build & Custom Bundling",
+    "slug": "javascript-build",
+    "category_uri": "sdk-javascript",
+    "position": 6,
+    "excerpt": "Environment variables, custom builds, submodule integration"
+  },
+  "Changelog.md": {
+    "title": "Changelog",
+    "slug": "javascript-changelog",
+    "category_uri": "sdk-javascript",
+    "position": 7,
+    "excerpt": "Release history"
+  }
+}

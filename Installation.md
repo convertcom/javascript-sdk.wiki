@@ -1,5 +1,7 @@
 # JavaScript SDK — Installation
 
+> **Source Repository:** [convertcom/javascript-sdk](https://github.com/convertcom/javascript-sdk) | [Wiki](https://github.com/convertcom/javascript-sdk/wiki) | [npm](https://www.npmjs.com/package/@convertcom/js-sdk)
+
 ## Install via npm or Yarn
 
 ```bash

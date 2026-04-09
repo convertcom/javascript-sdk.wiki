@@ -17,19 +17,6 @@ const variation: BucketedVariation = userContext.runExperience('experience-key',
   visitorProperties: { country: 'US' }
 });
 ```
-```php PHP
-use ConvertSdk\DTO\BucketedVariation;
-use OpenAPI\Client\BucketingAttributes;
-
-/** @var BucketedVariation|null $variation */
-$variation = $context->runExperience('experience-key');
-
-// With attributes:
-$variation = $context->runExperience('experience-key', new BucketingAttributes([
-    'locationProperties' => ['url' => '/'],
-    'visitorProperties' => ['country' => 'US'],
-]));
-```
 
 **Parameters:**
 
@@ -53,20 +40,6 @@ const variations: BucketedVariation[] = userContext.runExperiences({
   visitorProperties: { plan: 'pro' },
   enableTracking: true
 });
-```
-```php PHP
-use ConvertSdk\DTO\BucketedVariation;
-use OpenAPI\Client\BucketingAttributes;
-
-/** @var BucketedVariation[] $variations */
-$variations = $context->runExperiences();
-
-// With attributes:
-$variations = $context->runExperiences(new BucketingAttributes([
-    'locationProperties' => ['url' => '/pricing'],
-    'visitorProperties' => ['plan' => 'pro'],
-    'enableTracking' => true,
-]));
 ```
 
 **Parameters:**
@@ -122,24 +95,4 @@ convertSDK.onReady().then(() => {
   const variation: BucketedVariation = context.runExperience('experience-key');
   console.log(variation);
 });
-```
-```php PHP
-use ConvertSdk\ConvertSDK;
-use ConvertSdk\DTO\BucketedVariation;
-
-$sdk = ConvertSDK::create([
-    'sdkKey' => 'your-sdk-key',
-]);
-
-if ($sdk->isReady()) {
-    $context = $sdk->createContext('visitor-unique-id');
-
-    /** @var BucketedVariation|null $variation */
-    $variation = $context->runExperience('experience-key');
-
-    if ($variation !== null) {
-        echo $variation->experienceKey; // 'experience-key'
-        echo $variation->variationKey;  // e.g. 'variation-1'
-    }
-}
 ```

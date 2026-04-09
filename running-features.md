@@ -17,22 +17,6 @@ const feature = userContext.runFeature('feature-key', {
   experienceKeys: ['specific-experience-key']
 });
 ```
-```php PHP
-use ConvertSdk\DTO\BucketedFeature;
-use ConvertSdk\Enums\FeatureStatus;
-use OpenAPI\Client\BucketingAttributes;
-
-/** @var BucketedFeature|null $feature */
-$feature = $context->runFeature('feature-key');
-
-// With attributes and experience filter:
-$feature = $context->runFeature('feature-key', new BucketingAttributes([
-    'locationProperties' => ['url' => '/settings'],
-    'visitorProperties' => ['role' => 'admin'],
-    'typeCasting' => true,
-    'experienceKeys' => ['specific-experience-key'],
-]));
-```
 
 **Parameters:**
 
@@ -56,20 +40,6 @@ const features = userContext.runFeatures({
   visitorProperties: { tier: 'premium' },
   typeCasting: true
 });
-```
-```php PHP
-use ConvertSdk\DTO\BucketedFeature;
-use OpenAPI\Client\BucketingAttributes;
-
-/** @var BucketedFeature[] $features */
-$features = $context->runFeatures();
-
-// With attributes:
-$features = $context->runFeatures(new BucketingAttributes([
-    'locationProperties' => ['url' => '/dashboard'],
-    'visitorProperties' => ['tier' => 'premium'],
-    'typeCasting' => true,
-]));
 ```
 
 **Parameters:**
@@ -113,25 +83,4 @@ convertSDK.onReady().then(() => {
     console.log('Feature is enabled with variables:', feature.variables);
   }
 });
-```
-```php PHP
-use ConvertSdk\ConvertSDK;
-use ConvertSdk\DTO\BucketedFeature;
-use ConvertSdk\Enums\FeatureStatus;
-
-$sdk = ConvertSDK::create([
-    'sdkKey' => 'your-sdk-key',
-]);
-
-if ($sdk->isReady()) {
-    $context = $sdk->createContext('visitor-unique-id');
-
-    /** @var BucketedFeature|null $feature */
-    $feature = $context->runFeature('feature-key');
-
-    if ($feature !== null && $feature->status === FeatureStatus::Enabled) {
-        echo 'Feature is enabled';
-        print_r($feature->variables);
-    }
-}
 ```

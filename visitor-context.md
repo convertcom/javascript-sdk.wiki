@@ -15,17 +15,6 @@ const userContext = convertSDK.createContext(
   }
 );
 ```
-```php PHP
-use ConvertSdk\Interfaces\ContextInterface;
-
-$context = $sdk->createContext(
-    'visitor-unique-id',
-    [
-        'country' => 'US',
-        'language' => 'en',
-    ]
-);
-```
 
 The first argument is the visitor's unique ID. The second is an optional object of initial visitor properties used for audience and segment evaluation.
 
@@ -51,16 +40,6 @@ const variation = userContext.runExperience('experience-key', {
   enableTracking: true
 });
 ```
-```php PHP
-use OpenAPI\Client\BucketingAttributes;
-
-$variation = $context->runExperience('experience-key', new BucketingAttributes([
-    'locationProperties' => ['url' => '/pricing'],
-    'visitorProperties' => ['plan' => 'pro'],
-    'updateVisitorProperties' => true,
-    'enableTracking' => true,
-]));
-```
 
 ## Visitor Properties
 
@@ -76,22 +55,6 @@ userContext.updateVisitorProperties({
   plan: 'enterprise'
 });
 ```
-```php PHP
-// Set a single attribute
-$context->setAttribute('weather', 'rainy');
-
-// Set multiple attributes (merges with existing)
-$context->setAttributes([
-    'weather' => 'rainy',
-    'plan' => 'enterprise',
-]);
-
-// Update via the data store (persists across requests when using a persistent cache)
-$context->updateVisitorProperties('visitor-unique-id', [
-    'weather' => 'rainy',
-    'plan' => 'enterprise',
-]);
-```
 
 ### Inline Update
 
@@ -103,14 +66,6 @@ const variation = userContext.runExperience('experience-key', {
   updateVisitorProperties: true
 });
 ```
-```php PHP
-use OpenAPI\Client\BucketingAttributes;
-
-$variation = $context->runExperience('experience-key', new BucketingAttributes([
-    'visitorProperties' => ['weather' => 'rainy'],
-    'updateVisitorProperties' => true,
-]));
-```
 
 ## Custom Segments
 
@@ -120,11 +75,6 @@ Custom segments represent audiences of type `segmentation`. Use `runCustomSegmen
 userContext.runCustomSegments(['segment-key-1', 'segment-key-2'], {
   enabled: true
 });
-```
-```php PHP
-$context->runCustomSegments(['segment-key-1', 'segment-key-2'], [
-    'ruleData' => ['enabled' => true],
-]);
 ```
 
 **Parameters:**
@@ -154,13 +104,6 @@ userContext.setDefaultSegments({
   devices: 'desktop'
 });
 ```
-```php PHP
-$context->setDefaultSegments([
-    'country' => 'US',
-    'browser' => 'chrome',
-    'devices' => 'desktop',
-]);
-```
 
 **Parameters:**
 
@@ -182,11 +125,6 @@ const experience = userContext.getConfigEntity(
   'experience-key',
   EntityType.EXPERIENCE
 );
-```
-```php PHP
-use ConvertSdk\Enums\EntityType;
-
-$experience = $context->getConfigEntity('experience-key', EntityType::Experience->value);
 ```
 
 **Parameters:**
@@ -210,22 +148,6 @@ const feature = userContext.getConfigEntityById(
   changesData.data.feature_id,
   EntityType.FEATURE
 );
-```
-```php PHP
-use ConvertSdk\Enums\EntityType;
-
-$variation = $context->runExperience('experience-key');
-if ($variation !== null) {
-    $changes = $variation->changes;
-    foreach ($changes as $change) {
-        if (isset($change['data']['feature_id'])) {
-            $feature = $context->getConfigEntityById(
-                (string) $change['data']['feature_id'],
-                EntityType::Feature->value
-            );
-        }
-    }
-}
 ```
 
 **Parameters:**

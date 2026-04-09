@@ -45,21 +45,6 @@ const convertSDK: ConvertInterface = new ConvertSDK({
   dataStore
 } as ConvertConfig);
 ```
-```php PHP
-use ConvertSdk\ConvertSDK;
-use Symfony\Component\Cache\Adapter\RedisAdapter;
-use Symfony\Component\Cache\Psr16Cache;
-
-// Create a PSR-16 cache backed by Redis
-$redisConnection = RedisAdapter::createConnection('redis://localhost:6379');
-$psr6Cache = new RedisAdapter($redisConnection);
-$cache = new Psr16Cache($psr6Cache);
-
-$sdk = ConvertSDK::create([
-    'sdkKey' => 'your-sdk-key',
-    'cache' => $cache,  // PSR-16 CacheInterface
-]);
-```
 
 The JavaScript example above uses an in-memory object for illustration. In production, replace the backing store with Redis, a database, or any persistent layer appropriate for your environment. For Cloudflare Workers, use the `KVDataStore` from `@convertcom/js-sdk-cloudflare`.
 
@@ -67,31 +52,9 @@ The PHP example uses Symfony's Redis adapter wrapped in a PSR-16 interface. Any 
 
 ### Using Memcached (PHP)
 
-```php PHP
-use Symfony\Component\Cache\Adapter\MemcachedAdapter;
-use Symfony\Component\Cache\Psr16Cache;
-
-$memcached = MemcachedAdapter::createConnection('memcached://localhost:11211');
-$psr6Cache = new MemcachedAdapter($memcached);
-$cache = new Psr16Cache($psr6Cache);
-
-$sdk = ConvertSDK::create([
-    'sdkKey' => 'your-sdk-key',
-    'cache' => $cache,
-]);
-```
-
 ### Separating Config Cache from Visitor Store (PHP)
 
 If you need a different storage backend for visitor data than for config caching, pass the `dataStore` option separately:
-
-```php PHP
-$sdk = ConvertSDK::create([
-    'sdkKey'    => 'your-sdk-key',
-    'cache'     => $configCache,      // Used for config caching only
-    'dataStore' => $visitorStore,     // Used for visitor data persistence
-]);
-```
 
 When `dataStore` is provided, it takes precedence over `cache` for visitor data.
 
@@ -112,26 +75,6 @@ convertSDK.onReady().then(() => {
   const variation = context.runExperience('experience-key');
   // Bucketing decision is persisted via the DataStore
 });
-```
-```php PHP
-use ConvertSdk\ConvertSDK;
-
-$sdk = ConvertSDK::create([
-    'sdkKey' => 'your-sdk-key',
-    'cache'  => $cache,
-]);
-
-// Request 1: Visitor is bucketed
-$context = $sdk->createContext('visitor-123', ['country' => 'US']);
-$variation = $context->runExperience('homepage-redesign');
-// Bucketing decision is persisted to Redis
-
-// --- later, in a separate HTTP request ---
-
-// Request 2: Conversion is attributed to the correct variation
-$context = $sdk->createContext('visitor-123');
-$context->trackConversion('purchase-completed');
-// SDK retrieves bucketing from Redis -> conversion is linked to the variation
 ```
 
 ## Visitor ID Continuity (PHP)

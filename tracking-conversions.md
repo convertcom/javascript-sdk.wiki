@@ -9,9 +9,6 @@ Track a goal conversion by passing its unique key:
 ```javascript JavaScript
 userContext.trackConversion('goal-key');
 ```
-```php PHP
-$context->trackConversion('goal-key');
-```
 
 ## Conversion Attributes
 
@@ -31,25 +28,6 @@ userContext.trackConversion('goal-key', {
     forceMultipleTransactions: false
   }
 });
-```
-```php PHP
-use ConvertSdk\DTO\ConversionAttributes;
-use ConvertSdk\DTO\GoalData;
-use ConvertSdk\Enums\GoalDataKey;
-
-$context->trackConversion('goal-key', new ConversionAttributes(
-    ruleData: [
-        'action' => 'buy',
-    ],
-    conversionData: [
-        new GoalData(GoalDataKey::Amount, 10.3),
-        new GoalData(GoalDataKey::ProductsCount, 2),
-        new GoalData(GoalDataKey::TransactionId, 'transaction-unique-id'),
-    ],
-    conversionSetting: [
-        'forceMultipleTransactions' => false,
-    ],
-));
 ```
 
 ### Attributes Reference
@@ -83,19 +61,6 @@ userContext.trackConversion('purchase-completed', {
   ]
 });
 ```
-```php PHP
-use ConvertSdk\DTO\ConversionAttributes;
-use ConvertSdk\DTO\GoalData;
-use ConvertSdk\Enums\GoalDataKey;
-
-$context->trackConversion('purchase-completed', new ConversionAttributes(
-    conversionData: [
-        new GoalData(GoalDataKey::Amount, 99.99),
-        new GoalData(GoalDataKey::ProductsCount, 3),
-        new GoalData(GoalDataKey::TransactionId, 'txn-abc-123'),
-    ],
-));
-```
 
 When `conversionData` is present, the SDK sends **two events**: a conversion event and a transaction event containing the goal data.
 
@@ -115,22 +80,6 @@ userContext.trackConversion('subscription-renewal', {
     forceMultipleTransactions: true
   }
 });
-```
-```php PHP
-use ConvertSdk\DTO\ConversionAttributes;
-use ConvertSdk\DTO\GoalData;
-use ConvertSdk\Enums\GoalDataKey;
-use ConvertSdk\Enums\ConversionSettingKey;
-
-$context->trackConversion('subscription-renewal', new ConversionAttributes(
-    conversionData: [
-        new GoalData(GoalDataKey::Amount, 29.99),
-        new GoalData(GoalDataKey::TransactionId, 'renewal-456'),
-    ],
-    conversionSetting: [
-        ConversionSettingKey::ForceMultipleTransactions->value => true,
-    ],
-));
 ```
 
 ### Behavior Summary

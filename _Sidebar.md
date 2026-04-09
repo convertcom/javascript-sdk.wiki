@@ -1,22 +1,45 @@
-**User Guide**
+**Getting Started**
 
-- [User Guide](https://github.com/convertcom/javascript-sdk/wiki/UserGuide)
-- [Data Model Reference](https://github.com/convertcom/javascript-sdk/wiki/DataModel)
+- [How Convert Works](https://github.com/convertcom/javascript-sdk/wiki/how-convert-works)
+- [Architecture Overview](https://github.com/convertcom/javascript-sdk/wiki/architecture-overview)
+- [Data Model Reference](https://github.com/convertcom/javascript-sdk/wiki/data-model)
+- [Quickstart Overview](https://github.com/convertcom/javascript-sdk/wiki/quickstart-overview)
+- [Requirements](https://github.com/convertcom/javascript-sdk/wiki/fullstack-constraints)
 
-**Core Modules**
+**JavaScript SDK**
 
-1. [ConvertSDK / Core](https://github.com/convertcom/javascript-sdk/wiki/Core)
-2. [Context](https://github.com/convertcom/javascript-sdk/wiki/Context)
-3. [ExperienceManager](https://github.com/convertcom/javascript-sdk/wiki/ExperienceManager)
-4. [FeatureManager](https://github.com/convertcom/javascript-sdk/wiki/FeatureManager)
-5. [DataManager](https://github.com/convertcom/javascript-sdk/wiki/DataManager)
-6. [BucketingManager](https://github.com/convertcom/javascript-sdk/wiki/BucketingManager)
-7. [RuleManager](https://github.com/convertcom/javascript-sdk/wiki/RuleManager)
-8. [ApiManager](https://github.com/convertcom/javascript-sdk/wiki/ApiManager)
-9. [EventManager](https://github.com/convertcom/javascript-sdk/wiki/EventManager)
-10. [Config / Types](https://github.com/convertcom/javascript-sdk/wiki/ConfigTypes)
+- [Quickstart](https://github.com/convertcom/javascript-sdk/wiki/Quickstart)
+- [Installation](https://github.com/convertcom/javascript-sdk/wiki/Installation)
+- [Initialization](https://github.com/convertcom/javascript-sdk/wiki/Initialization)
+- [Configuration](https://github.com/convertcom/javascript-sdk/wiki/Configuration)
+- [TypeScript Types](https://github.com/convertcom/javascript-sdk/wiki/ConfigTypes)
+- [Code Examples](https://github.com/convertcom/javascript-sdk/wiki/CodeExamples)
 
-**Integration Guides**
+**Core Concepts**
 
-- [Cloudflare Workers Edge Experimentation](https://github.com/convertcom/javascript-sdk/wiki/CloudflareWorkers)
-- [Server-Side llms.txt Testing](https://github.com/convertcom/javascript-sdk/wiki/LLMTesting)
+- [Experiences & Variations](https://github.com/convertcom/javascript-sdk/wiki/experiences-and-variations)
+- [Feature Flags](https://github.com/convertcom/javascript-sdk/wiki/feature-flags)
+- [Bucketing Algorithm](https://github.com/convertcom/javascript-sdk/wiki/bucketing-algorithm)
+- [Rule Evaluation](https://github.com/convertcom/javascript-sdk/wiki/rule-evaluation)
+- [Segments](https://github.com/convertcom/javascript-sdk/wiki/segments)
+- [Data Management](https://github.com/convertcom/javascript-sdk/wiki/data-management)
+- [Event System](https://github.com/convertcom/javascript-sdk/wiki/event-system)
+- [API Communication](https://github.com/convertcom/javascript-sdk/wiki/api-communication)
+
+**How-To Guides**
+
+- [Running Experiences](https://github.com/convertcom/javascript-sdk/wiki/running-experiences)
+- [Running Features](https://github.com/convertcom/javascript-sdk/wiki/running-features)
+- [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions)
+- [Visitor Context](https://github.com/convertcom/javascript-sdk/wiki/visitor-context)
+- [Persistent DataStore](https://github.com/convertcom/javascript-sdk/wiki/persistent-datastore)
+- [Troubleshooting](https://github.com/convertcom/javascript-sdk/wiki/troubleshooting)
+
+**Edge & Integrations**
+
+- [Cloudflare Workers](https://github.com/convertcom/javascript-sdk/wiki/cloudflare-workers)
+- [LLM / AI Testing](https://github.com/convertcom/javascript-sdk/wiki/llm-testing)
+
+**Contributing**
+
+- [Build & Custom Bundling](https://github.com/convertcom/javascript-sdk/wiki/BuildConfiguration)

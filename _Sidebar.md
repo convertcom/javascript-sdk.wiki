@@ -33,12 +33,16 @@
 - [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions)
 - [Visitor Context](https://github.com/convertcom/javascript-sdk/wiki/visitor-context)
 - [Persistent DataStore](https://github.com/convertcom/javascript-sdk/wiki/persistent-datastore)
+- [Client-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/client-side-experimentation)
+- [Server-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/server-side-experimentation)
+- [Tracking Script → SDK](https://github.com/convertcom/javascript-sdk/wiki/from-tracking-script-to-sdk)
 - [Troubleshooting](https://github.com/convertcom/javascript-sdk/wiki/troubleshooting)
 
 **Edge & Integrations**
 
 - [Cloudflare Workers](https://github.com/convertcom/javascript-sdk/wiki/cloudflare-workers)
 - [LLM / AI Testing](https://github.com/convertcom/javascript-sdk/wiki/llm-testing)
+- [Shopify](https://github.com/convertcom/javascript-sdk/wiki/shopify)
 
 **Contributing**
 

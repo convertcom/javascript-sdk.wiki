@@ -9,7 +9,7 @@ Fullstack projects don't ship a browser auto-tracking script. When you use the J
 
 This guide walks through each piece. None of the patterns below are prescriptive — they are options you can mix and match to fit your stack. Pick the simplest one that solves your case.
 
-> **Scope:** this guide is browser-focused, so code examples are JavaScript. For Node, edge workers, or any non-browser entry point, see [Server-Side Experimentation](server-side-experimentation). For Shopify-specific cases, see [Shopify](shopify). For a UI-concept-to-SDK translation reference (audience rule keys, goal trigger recipes, experience types), see [From the Tracking Script to the SDK](from-tracking-script-to-sdk).
+> **Scope:** this guide is browser-focused, so code examples are JavaScript. For Node, edge workers, or any non-browser entry point, see [Server-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/server-side-experimentation). For Shopify-specific cases, see [Shopify](https://github.com/convertcom/javascript-sdk/wiki/shopify). For a UI-concept-to-SDK translation reference (audience rule keys, goal trigger recipes, experience types), see [From the Tracking Script to the SDK](https://github.com/convertcom/javascript-sdk/wiki/from-tracking-script-to-sdk).
 
 ## Where the SDK Fits
 
@@ -26,7 +26,7 @@ convertSDK.onReady().then(() => {
 });
 ```
 
-See [Initialization](javascript-initialization) for the full set of init options, and [Visitor Context](visitor-context) for what the visitor ID should be and how visitor properties work.
+See [Initialization](https://github.com/convertcom/javascript-sdk/wiki/Initialization) for the full set of init options, and [Visitor Context](https://github.com/convertcom/javascript-sdk/wiki/visitor-context) for what the visitor ID should be and how visitor properties work.
 
 ## Visitor Identity
 
@@ -54,7 +54,7 @@ function getOrSetVisitorId() {
 
 Three things to make sure of:
 
-- **Same cookie everywhere.** If you also bucket on the server (see [Server-Side Experimentation](server-side-experimentation)), use the same cookie name and value there. The server and the browser must agree on the visitor ID or their bucketing decisions and conversions won't link up.
+- **Same cookie everywhere.** If you also bucket on the server (see [Server-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/server-side-experimentation)), use the same cookie name and value there. The server and the browser must agree on the visitor ID or their bucketing decisions and conversions won't link up.
 - **Long-lived enough.** The classic tracking script's `_conv_v` lasts about 6 months. Shorter and you'll see returning visitors get re-bucketed and re-counted. Longer is also fine if it fits your privacy policy.
 - **First-party.** Third-party cookie restrictions in modern browsers mean any cookie set from a different domain is increasingly likely to be blocked. Set it from your own domain.
 
@@ -129,9 +129,9 @@ const variation = context.runExperience('homepage-headline', {
 });
 ```
 
-The exact keys to pass depend on the rules you configured in the UI. The full key-by-key mapping (which UI rule type expects which attribute key, and where to source each value from) is in [From the Tracking Script to the SDK](from-tracking-script-to-sdk). You can also pass `visitorProperties` once at context creation (`convertSDK.createContext(id, visitorProperties)`) and they apply to every subsequent call — see [Visitor Context](visitor-context).
+The exact keys to pass depend on the rules you configured in the UI. The full key-by-key mapping (which UI rule type expects which attribute key, and where to source each value from) is in [From the Tracking Script to the SDK](https://github.com/convertcom/javascript-sdk/wiki/from-tracking-script-to-sdk). You can also pass `visitorProperties` once at context creation (`convertSDK.createContext(id, visitorProperties)`) and they apply to every subsequent call — see [Visitor Context](https://github.com/convertcom/javascript-sdk/wiki/visitor-context).
 
-See [Running Experiences](running-experiences) for the full parameter and return-value reference, and [Bucketing Algorithm](bucketing-algorithm) for how the assignment works under the hood.
+See [Running Experiences](https://github.com/convertcom/javascript-sdk/wiki/running-experiences) for the full parameter and return-value reference, and [Bucketing Algorithm](https://github.com/convertcom/javascript-sdk/wiki/bucketing-algorithm) for how the assignment works under the hood.
 
 The bucketing call enqueues an exposure event by default (so the visitor shows up in the experiment's exposure count). If you have a reason to skip it — for example, you're inspecting variations before deciding whether to apply them — pass `enableTracking: false`. Most apps should leave the default on.
 
@@ -307,7 +307,7 @@ context.trackConversion('purchase-completed', {
 
 The SDK handles dedup natively (one conversion per visitor per experience, unless you opt into `forceMultipleTransactions: true`) and attaches the bucketing data so the conversion is correctly attributed to the variation. Hand-rolling an HTTP request to the tracking API instead of using `trackConversion` skips this and is almost never the right move — let the SDK build the payload.
 
-See [Tracking Conversions](tracking-conversions) for the full attribute reference and the revenue-tracking model. For mapping each UI-configured goal trigger type (click, URL visit, form submission, JS-triggered, revenue, engagement) to a concrete `trackConversion` call, see [From the Tracking Script to the SDK > Goal Triggers](from-tracking-script-to-sdk).
+See [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions) for the full attribute reference and the revenue-tracking model. For mapping each UI-configured goal trigger type (click, URL visit, form submission, JS-triggered, revenue, engagement) to a concrete `trackConversion` call, see [From the Tracking Script to the SDK > Goal Triggers](https://github.com/convertcom/javascript-sdk/wiki/from-tracking-script-to-sdk).
 
 ### Cross-session dedup needs a persistent DataStore
 
@@ -344,7 +344,7 @@ const sdk = new ConvertSDK({
 });
 ```
 
-With this in place, the SDK reads its bucketing and goal-conversion state from `localStorage` on every call, so re-running `runExperience` on every SPA navigation is cheap (cached decision, no wire event) and conversions stay deduped across days, tabs, and reloads. For cookie-backed or server-backed alternatives, see [Persistent DataStore](persistent-datastore).
+With this in place, the SDK reads its bucketing and goal-conversion state from `localStorage` on every call, so re-running `runExperience` on every SPA navigation is cheap (cached decision, no wire event) and conversions stay deduped across days, tabs, and reloads. For cookie-backed or server-backed alternatives, see [Persistent DataStore](https://github.com/convertcom/javascript-sdk/wiki/persistent-datastore).
 
 ## Putting It Together
 
@@ -413,4 +413,4 @@ The single piece this example doesn't show is **how you keep variation changes a
 
 ## When You're on Shopify
 
-Shopify's checkout pages run in a separate context that your storefront code can't directly reach — the storefront and checkout don't share a window, can't share cookies easily, and the checkout fires its own customer events that your storefront-side `trackConversion` calls won't see. The pattern above gets you bucketing and conversions on the storefront fine, but checkout conversions (purchases, payment-info-submitted, etc.) need a different mechanism. See [Shopify](shopify) for what that looks like.
+Shopify's checkout pages run in a separate context that your storefront code can't directly reach — the storefront and checkout don't share a window, can't share cookies easily, and the checkout fires its own customer events that your storefront-side `trackConversion` calls won't see. The pattern above gets you bucketing and conversions on the storefront fine, but checkout conversions (purchases, payment-info-submitted, etc.) need a different mechanism. See [Shopify](https://github.com/convertcom/javascript-sdk/wiki/shopify) for what that looks like.

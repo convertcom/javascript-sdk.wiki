@@ -207,7 +207,7 @@ The backend audience schema (`AudienceTypeEnum`, and the [Convert Management API
 
 The SDK does **not** see all three types as audiences. The serving config's `ConfigAudienceTypes` enum declares only two values:
 
-```ts
+```ts JavaScript
 // @convertcom/js-sdk-types -> ConfigAudienceTypes
 export type ConfigAudienceTypes = 'permanent' | 'transient';
 ```
@@ -223,7 +223,7 @@ Segment membership persistence in Fullstack projects depends entirely on the [Da
 
 When `getBucketing` invokes `matchRulesByField`, the DataManager filters the audience list before handing it to the `RuleManager`:
 
-```ts
+```ts JavaScript
 // @convertcom/js-sdk-data -> DataManager.matchRulesByField
 audiencesToCheck = audiences.filter(
   (audience) => !(isBucketed && audience.type === ConfigAudienceTypes.PERMANENT)

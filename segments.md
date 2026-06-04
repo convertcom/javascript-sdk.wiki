@@ -26,16 +26,16 @@ You interact with the `SegmentsManager` through the Context object:
 
 Default segments are standard dimensions that appear in Convert reports.
 
-```
-context = sdk.createContext("user123", {country: "US"})
+```javascript JavaScript
+const context = convertSDK.createContext('user123', {country: 'US'});
 
 // Set reporting segments
 context.setDefaultSegments({
-    country: "US",
-    browser: "chrome",
-    devices: "desktop",
-    source: "organic",
-})
+  country: 'US',
+  browser: 'chrome',
+  devices: 'desktop',
+  source: 'organic'
+});
 ```
 
 Only these properties are included in Convert Reports: `browser`, `devices`, `source`, `campaign`, `visitorType`, `country`.
@@ -44,13 +44,15 @@ Only these properties are included in Convert Reports: `browser`, `devices`, `so
 
 Custom segments use rule-based matching against visitor attributes.
 
-```
+```javascript JavaScript
 // Evaluate which custom segments match this visitor
-matchedSegments = context.runCustomSegments(
-    ["premium-users", "high-value"],
-    {plan: "enterprise", lifetime_value: 5000}
-)
+const matchedSegments = context.runCustomSegments(
+  ['premium-users', 'high-value'],
+  {plan: 'enterprise', lifetime_value: 5000}
+);
 ```
+
+> The Android SDK reports segments via `setDefaultSegments` / `setCustomSegments`; rule-based `runCustomSegments` evaluation is not part of its public API.
 
 ## Under the Hood: How Segments Are Evaluated
 

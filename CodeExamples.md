@@ -71,7 +71,7 @@ const variation: BucketedVariation = userContext.runExperience('experience-key',
 | experienceKey | string | Yes | The experience's unique key |
 | attributes | object | No | See [Attributes Object](Initialization#attributes-object) |
 
-**Returns:** `BucketedVariation` (see [Data Model > BucketedVariation](DataModel#bucketedvariation-runtime-extension))
+**Returns:** `BucketedVariation` (see [Data Model > BucketedVariation](data-model#bucketedvariation-runtime-extension))
 
 #### Full Example
 
@@ -96,7 +96,7 @@ convertSDK.onReady().then(() => {
 
 ## Running Features
 
-Features are resolved through variations of relevant experiences. See [Data Model > How Features Are Resolved](DataModel#how-features-are-resolved) for the full resolution chain.
+Features are resolved through variations of relevant experiences. See [Data Model > How Features Are Resolved](data-model#how-features-are-resolved) for the full resolution chain.
 
 ### Run All Features
 
@@ -170,7 +170,7 @@ const feature: BucketedFeature = userContext.runFeature('feature-key', {
 | | | | `typeCasting`: boolean - auto-convert values to the variable's defined type (default: `true`) |
 | | | | `experienceKeys`: string[] - limit evaluation to specific experiences only |
 
-**Returns:** `BucketedFeature` (see [Data Model > BucketedFeature](DataModel#bucketedfeature-runtime-result))
+**Returns:** `BucketedFeature` (see [Data Model > BucketedFeature](data-model#bucketedfeature-runtime-result))
 
 #### Full Example
 
@@ -464,7 +464,7 @@ userContext.releaseQueues('page-exit');
 
 **Returns:** `Promise<void>`
 
-This is especially important in short-lived environments like Cloudflare Workers where the event batch timer may not have time to fire. See [Cloudflare Workers](CloudflareWorkers) for edge-specific patterns.
+This is especially important in short-lived environments like Cloudflare Workers where the event batch timer may not have time to fire. See [Cloudflare Workers](cloudflare-workers) for edge-specific patterns.
 
 ---
 
@@ -544,7 +544,7 @@ convertSDK.on(SystemEvents.CONFIG_UPDATED, function (res, err) {
 });
 ```
 
-See [EventManager](EventManager) for how the pub/sub system works internally, including deferred events.
+See [EventManager](event-system) for how the pub/sub system works internally, including deferred events.
 
 ---
 
@@ -577,6 +577,6 @@ const convertSDK: ConvertInterface = new ConvertSDK({
 } as ConvertConfig);
 ```
 
-Without a DataStore, bucketing decisions are only kept in-memory for the current session. With a DataStore, the SDK reads from and writes to it via a `DataStoreManager` wrapper (see [DataManager](DataManager) for details).
+Without a DataStore, bucketing decisions are only kept in-memory for the current session. With a DataStore, the SDK reads from and writes to it via a `DataStoreManager` wrapper (see [DataManager](data-management) for details).
 
-For Cloudflare Workers environments, use the `KVDataStore` from `@convertcom/js-sdk-cloudflare`. See [Cloudflare Workers](CloudflareWorkers) for details.
+For Cloudflare Workers environments, use the `KVDataStore` from `@convertcom/js-sdk-cloudflare`. See [Cloudflare Workers](cloudflare-workers) for details.

@@ -80,7 +80,7 @@ const config = {
 
 ## Project Data Structure
 
-The `data` / `projectData` structure is documented in the [Data Model](DataModel) and at the [Convert Serving API docs](https://api.convert.com/doc/serving/#tag/Project-Config).
+The `data` / `projectData` structure is documented in the [Data Model](data-model) and at the [Convert Serving API docs](https://api.convert.com/doc/serving/#tag/Project-Config).
 
 ## Next Steps
 

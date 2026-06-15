@@ -71,7 +71,7 @@ const userContext: ContextInterface = convertSDK.createContext(
 );
 ```
 
-As long as the `userId` and experience configuration remain the same, bucketing stays consistent. To ensure consistency even when configuration changes, provide a [Persistent DataStore](UserGuide#15-persistent-datastore).
+As long as the `userId` and experience configuration remain the same, bucketing stays consistent. To ensure consistency even when configuration changes, provide a [Persistent DataStore](persistent-datastore).
 
 ### Attributes Object
 

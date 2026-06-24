@@ -85,8 +85,10 @@ const sdk = new ConvertSDK({
 
 onConsentChange(() => {
   if (hasConsent()) {
-    // Re-create context with tracking enabled, or toggle at runtime
-    // and call releaseQueues() to flush anything queued so far.
+    // Tracking mode is fixed at init — there's no public runtime toggle.
+    // Either re-create the SDK/context with tracking enabled and re-run your
+    // bucketing, or call context.releaseQueues() to flush the events that were
+    // queued while consent was pending.
   }
 });
 ```
@@ -105,7 +107,7 @@ const variation = context.runExperience('homepage-headline');
 const variations = context.runExperiences();
 ```
 
-When `runExperience` returns a `BucketedVariation`, the visitor was bucketed; the object carries `experienceKey`, `variationKey`, and the `changes` to apply. When it returns `null`/`undefined`, the visitor didn't qualify (rule mismatch, traffic allocation, inactive experience, etc.).
+When `runExperience` returns a `BucketedVariation`, the visitor was bucketed; the object carries `experienceKey`, `key`, and the `changes` to apply. When it returns `null`/`undefined`, the visitor didn't qualify (rule mismatch, traffic allocation, inactive experience, etc.).
 
 > **Important — pass the targeting context yourself.** The SDK does not auto-read the URL, User-Agent, geo, or cookies. If your experiences use audience rules (country, device, browser, UTM, visitor type, etc.) or location rules (URL contains, hostname, path, etc.), you have to pass that information to `runExperience` / `runExperiences` via `locationProperties` and `visitorProperties`. Omitting a key your rule references means the rule can't be evaluated and the visitor won't be bucketed — even if every other condition matched.
 
@@ -133,7 +135,7 @@ The exact keys to pass depend on the rules you configured in the UI. The full ke
 
 See [Running Experiences](https://github.com/convertcom/javascript-sdk/wiki/running-experiences) for the full parameter and return-value reference, and [Bucketing Algorithm](https://github.com/convertcom/javascript-sdk/wiki/bucketing-algorithm) for how the assignment works under the hood.
 
-The bucketing call enqueues an exposure event by default (so the visitor shows up in the experiment's exposure count). If you have a reason to skip it — for example, you're inspecting variations before deciding whether to apply them — pass `enableTracking: false`. Most apps should leave the default on.
+The bucketing call enqueues an exposure event as soon as you call it — that's how the visitor shows up in the experiment's exposure count. If you want the bucketing decision *without* the exposure event — e.g. to inspect which variation a visitor would get before committing to apply it — pass `enableTracking: false` (js-sdk 4.4.1+); `runExperience` / `runExperiences` return the bucketed variation but skip the exposure event for that call. To hold back *all* wire traffic instead — e.g. until consent lands — initialize the SDK with `network: { tracking: false }` so decisions stay local, then flush with `releaseQueues()` once you're ready (see [Consent](#consent) above). For normal traffic, just let the exposure event fire.
 
 ## 2. Apply the Variation's Changes
 
@@ -145,7 +147,7 @@ The most direct option — your component or template reads the variation key an
 
 ```javascript JavaScript
 const variation = context.runExperience('homepage-headline');
-const variant = variation?.variationKey ?? 'control';
+const variant = variation?.key ?? 'control';
 
 document.querySelector('#headline').textContent =
   variant === 'short' ? 'Try it free' :
@@ -161,8 +163,8 @@ Set a class on `<html>` or `<body>` derived from the variation key. Then write v
 
 ```javascript JavaScript
 const variation = context.runExperience('cta-color');
-if (variation) {
-  document.documentElement.dataset.cvVariation = variation.variationKey;
+if (variation?.key) {
+  document.documentElement.dataset.cvVariation = variation.key;
   // e.g. <html data-cv-variation="green">
 }
 ```
@@ -180,7 +182,7 @@ Keep variant code in its own file and dynamic-import the one assigned. Keeps you
 
 ```javascript JavaScript
 const variation = context.runExperience('checkout-step-order');
-if (variation?.variationKey === 'inverted') {
+if (variation?.key === 'inverted') {
   await import('./variants/checkout-inverted.js');
 }
 ```
@@ -201,7 +203,11 @@ function ExperimentProvider({ children }) {
     convertSDK.onReady().then(() => {
       const ctx = convertSDK.createContext('visitor-unique-id');
       const all = ctx.runExperiences();
-      const map = Object.fromEntries(all.map((v) => [v.experienceKey, v.variationKey]));
+      const map = Object.fromEntries(
+        all
+          .filter((v) => v && v.experienceKey) // skip RuleError / BucketingError sentinels
+          .map((v) => [v.experienceKey, v.key])
+      );
       setVariations(map);
     });
   }, []);
@@ -283,7 +289,7 @@ If your audience rules depend on the URL (most do, in some form), calling `runEx
 | Strategy | Behavior | Tradeoff |
 |---|---|---|
 | Bucket once at app boot | Decisions made on initial URL; SPA route changes don't re-evaluate. | Simplest. Misses experiences whose audience matches only after a navigation. |
-| Re-run on every navigation, **no DataStore** | Decisions re-evaluated with current URL; bucketing is deterministic so the variation doesn't change for a given visitor + experience, but the exposure event fires again each time. | The server-side metrics processor dedups visitor + experience, so reports are correct. Wire traffic is N× the visitor count. |
+| Re-run on every navigation, **no DataStore** | Decisions re-evaluated with current URL; bucketing is deterministic so the variation doesn't change for a given visitor + experience. In-memory state dedups re-runs within a page load, so SPA navigations don't re-fire the exposure event — only a full reload (new SDK instance) re-fires it once. | The server-side metrics processor dedups visitor + experience, so reports are correct either way. Extra exposure events happen only on full reloads, not per navigation. |
 | Re-run on every navigation, **with a DataStore** | Decisions cached locally; subsequent calls read from cache and skip the wire event. | Recommended for SPAs. Adds a small amount of code to wire up the DataStore (next section). |
 
 The bucketing itself is always deterministic per visitor — re-running doesn't change the variation a visitor sees, only whether an extra exposure event goes on the wire. The DataStore option keeps the wire traffic clean.
@@ -305,13 +311,13 @@ context.trackConversion('purchase-completed', {
 });
 ```
 
-The SDK handles dedup natively (one conversion per visitor per experience, unless you opt into `forceMultipleTransactions: true`) and attaches the bucketing data so the conversion is correctly attributed to the variation. Hand-rolling an HTTP request to the tracking API instead of using `trackConversion` skips this and is almost never the right move — let the SDK build the payload.
+The SDK handles dedup natively (one conversion per visitor per goal, unless you opt into `forceMultipleTransactions: true`) and attaches the bucketing data so the conversion is correctly attributed to the variation. Hand-rolling an HTTP request to the tracking API instead of using `trackConversion` skips this and is almost never the right move — let the SDK build the payload.
 
 See [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions) for the full attribute reference and the revenue-tracking model. For mapping each UI-configured goal trigger type (click, URL visit, form submission, JS-triggered, revenue, engagement) to a concrete `trackConversion` call, see [From the Tracking Script to the SDK > Goal Triggers](https://github.com/convertcom/javascript-sdk/wiki/from-tracking-script-to-sdk).
 
 ### Cross-session dedup needs a persistent DataStore
 
-By default, the SDK keeps bucketing and goal state in memory. That's fine within a single page load, but a visitor who returns the next day gets a fresh in-memory state — they'll re-fire conversions for goals they already triggered, and re-fire exposure events on every navigation if you re-run `runExperience`. To dedup across sessions, give the SDK a `dataStore` at init time.
+By default, the SDK keeps bucketing and goal state in memory. That's fine within a single page load, but a visitor who returns the next day gets a fresh in-memory state — they'll re-fire conversions for goals they already triggered, and re-fire the exposure event the first time you re-run `runExperience` in the new session. To dedup across sessions, give the SDK a `dataStore` at init time.
 
 A minimal `localStorage`-backed DataStore that fits the SDK's two-method interface:
 
@@ -380,7 +386,11 @@ sdk.onReady().then(() => {
 
     // Apply changes — map variation keys to a root-element data attribute
     document.documentElement.dataset.cvVariations = JSON.stringify(
-      Object.fromEntries(variations.map((v) => [v.experienceKey, v.variationKey]))
+      Object.fromEntries(
+        variations
+          .filter((v) => v && v.experienceKey) // skip RuleError / BucketingError sentinels
+          .map((v) => [v.experienceKey, v.key])
+      )
     );
   }
 
@@ -408,7 +418,7 @@ The single piece this example doesn't show is **how you keep variation changes a
 
 - **Calling `trackConversion` from outside an SDK context.** The conversion has to be issued from the same `Context` (same visitor ID) that bucketed the experience; otherwise the conversion isn't attributed correctly. If your conversion fires far from the bucketing call, store the visitor ID somewhere you can read it back (cookie, localStorage) and re-create the context with the same ID.
 - **Different visitor IDs in different contexts.** If your server bucketed visitor `abc` and the client later calls `trackConversion` with visitor `xyz`, Convert can't link the two. Keep one visitor ID, set it once, read it everywhere.
-- **Suppressing the bucketing event.** Passing `enableTracking: false` is occasionally appropriate (e.g. previewing variations during development) but if you do it in production, your experience's exposure count will be zero and you lose the denominator for conversion-rate calculations. Leave it on for production traffic.
+- **Disabling tracking in production.** Initializing with `network: { tracking: false }` (or deferring for consent and never calling `releaseQueues()`) means exposure events never reach Convert — your experience's exposure count stays zero and you lose the denominator for conversion-rate calculations. Disable tracking only while gating on consent or during development, and make sure consented production traffic actually flushes its events. (The per-call `enableTracking: false` option on `runExperience` / `runExperiences` likewise skips the exposure event for that call — handy for inspecting a variation without recording an exposure, but don't leave it set on traffic you want counted in the results.)
 - **Skipping the SDK and POSTing to the tracking API directly.** The endpoint, payload shape, and dedup logic are all the SDK's responsibility. Reproducing them by hand is brittle and easy to get wrong.
 
 ## When You're on Shopify

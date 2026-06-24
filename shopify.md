@@ -1,6 +1,6 @@
 # Shopify (Custom Storefronts, Headless, Hydrogen)
 
-The Convert Shopify App provides a turn-key integration for merchants using a Convert Web project. **It does not currently support Fullstack projects.** If your Convert project is a Fullstack project and you want to experiment on a Shopify store — particularly a custom storefront, headless setup, or Hydrogen build — you'll be wiring it together yourself with the JavaScript SDK.
+The [Convert Shopify App](https://apps.shopify.com/convert-experiences) provides a turn-key integration for merchants using a Convert Web project. **It does not currently support Fullstack projects.** If your Convert project is a Fullstack project and you want to experiment on a Shopify store — particularly a custom storefront, headless setup, or Hydrogen build — you'll be wiring it together yourself with the JavaScript SDK.
 
 This guide walks through the moving parts:
 
@@ -107,6 +107,8 @@ When you use the JavaScript SDK directly rather than the Convert Shopify App, **
 2. Reads the cart attribute you wrote on the storefront — that's how it gets the visitor ID and the bucketing list.
 3. Triggers Convert conversions when a relevant event fires.
 
+> **Declare consent in the extension.** A custom Web Pixel must declare its privacy requirements in `shopify.extension.toml` (the `[customer_privacy]` block, e.g. `analytics = true`). Shopify only delivers events to the pixel once the visitor has granted the matching consent through the Customer Privacy API — a pixel that omits the declaration, or runs on a store where the visitor hasn't granted analytics consent, silently receives no `checkout_completed` events.
+
 The relevant Shopify events for most stores are:
 
 - [`checkout_completed`](https://shopify.dev/docs/api/web-pixels-api/standard-events#checkout-completed) — the canonical purchase event. Most stores wire their revenue goal here.
@@ -176,8 +178,13 @@ app.post('/convert/conversion', async (req, res) => {
   ctx.trackConversion(req.body.goalKey, {
     conversionData: [
       { key: 'amount', value: Number(req.body.amount) },
-      { key: 'transactionId', value: req.body.transactionId }
-    ]
+      { key: 'transactionId', value: req.body.transactionId } // stable per order: the Shopify checkout token
+    ],
+    // Without this, only a visitor's FIRST conversion for the goal is recorded and
+    // every later order is dropped. Force-send each transaction; Convert keys revenue
+    // on transactionId, so a re-fired checkout_completed (same token) collapses while
+    // distinct orders accumulate. This is what the official Convert App pixel does.
+    conversionSetting: { forceMultipleTransactions: true }
   });
   await ctx.releaseQueues();
   res.sendStatus(204);
@@ -196,7 +203,7 @@ You can also use a Shopify [order webhook](https://shopify.dev/docs/api/admin-re
 
 `checkout_completed` can fire more than once for a single purchase (refresh on the thank-you page, certain post-purchase flows). Treat the conversion path as needing dedup:
 
-- If you're forwarding to a backend (Option A), the backend goes through the SDK, which dedups native goal conversions by visitor + goal automatically. Revenue / transaction events with distinct `transactionId` values aren't deduped (each unique transaction accumulates revenue) — which is what you want. See [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions) for the full force-multiple-transactions model.
+- If you're forwarding to a backend (Option A), the backend goes through the SDK. Mind the default: the SDK records a visitor's **first** conversion for a goal and then drops every repeat for that same visitor + goal — including the transaction event. So a `checkout_completed` that re-fires for the *same* purchase is safely ignored, but a returning customer's *separate* order would be dropped too. Passing `conversionSetting: { forceMultipleTransactions: true }` (as the sample above does, mirroring the official Convert Shopify App pixel) sends every transaction; Convert then keys revenue on `transactionId`, so re-fires of the same order (same token) collapse while distinct orders accumulate — and the conversion count still stays at one per visitor. See [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions) for the full force-multiple-transactions model.
 - If you're POSTing directly (Option B), implement dedup yourself — typically by tracking a set of seen `transactionId`s in the pixel's storage between events.
 
 ## Subscription / Granular Goal Triggering
@@ -220,5 +227,5 @@ That's the whole picture. None of the parts are uniquely hard, but all four have
 - **Bridging via `analytics.publish` only.** It works inside one pixel's lifetime but the pixel can re-initialize between the storefront and checkout, leaving the subscriber with an empty cache exactly when `checkout_completed` arrives. Cart attributes survive the boundary; the events bus alone doesn't.
 - **Importing the full SDK into the pixel.** The pixel sandbox has CSP and bundling restrictions that make importing arbitrary npm packages awkward. Forwarding to a backend that uses the SDK (Option A) avoids the issue entirely.
 - **Skipping exposure events to "save bandwidth".** Don't. Without exposure events you have no denominator for the conversion rate — the experiment becomes unmeasurable. The SDK already emits exposures lazily and batched; leave them on.
-- **Not deduping `checkout_completed`.** It can fire more than once per order. If you POST directly, track seen transaction IDs. If you forward to the SDK, the SDK handles it.
+- **Not sending a stable `transactionId`.** `checkout_completed` can fire more than once per order. Use the Shopify checkout token as the `transactionId` so duplicate fires of the same order collapse (Convert dedups revenue by `transactionId`) while genuine repeat orders still count. With `forceMultipleTransactions` set (Option A), the SDK sends every transaction and this server-side dedup is what protects you; if you POST directly (Option B), track seen transaction IDs yourself.
 - **Cart attribute is too big.** Cart attributes have a per-attribute size limit (Shopify's documented cap is generous but not unlimited). If you bucket many experiences, keep the payload to the minimum the pixel needs — usually `{visitorId, bucketing:[{experienceId, variationId}]}` is enough.

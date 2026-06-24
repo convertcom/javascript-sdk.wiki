@@ -1,8 +1,8 @@
 # Server-Side Experimentation with the SDK
 
-Server-side experimentation moves the bucketing decision out of the browser and into your application server, edge worker, or backend job. The same SDK methods do the work in every Convert SDK — JavaScript today, PHP today, and the same pattern will apply to future SDKs (iOS, Android, etc.) when they ship. Only the entry point and the way the decision reaches the visitor change.
+Server-side experimentation moves the bucketing decision out of the browser and into your application server, edge worker, or backend job. The same SDK methods do the work in every Convert SDK — JavaScript, PHP, and Ruby today, and the same pattern will apply to future SDKs (iOS, Android, etc.) when they ship. Only the entry point and the way the decision reaches the visitor change.
 
-Code samples below are shown in JavaScript and PHP. The shapes (cookie-based visitor ID, request-derived audience/location properties, server-side conversion trigger) translate directly to any other server-capable SDK.
+Code samples below are shown in JavaScript, PHP, and Ruby. The shapes (cookie-based visitor ID, request-derived audience/location properties, server-side conversion trigger) translate directly to any other server-capable SDK.
 
 This guide covers the cases that motivate going server-side, the patterns for stable visitor identity, how to bridge a server-side decision to a client that needs to render the variant, and the options for triggering conversions from the server. Nothing here is prescriptive — pick the pattern that fits your stack. For a UI-concept-to-SDK translation reference (audience rule keys, goal trigger recipes, experience types), see [From the Tracking Script to the SDK](https://github.com/convertcom/javascript-sdk/wiki/from-tracking-script-to-sdk).
 
@@ -102,7 +102,7 @@ if (req.cookies['consent'] === 'granted') {
 }
 ```
 
-If consent is purely a client-side concern, your server can bucket freely (decisions are deterministic and local) but defer enabling network tracking until the client side observes consent — pass `network: { tracking: false }` at SDK init and flip it once consent is in.
+If consent is purely a client-side concern, your server can bucket freely (decisions are deterministic and local) but hold back the wire traffic until consent is observed: either gate the `runExperience` / `trackConversion` calls on the consent signal (as in the cookie check above), or initialize with `network: { tracking: false }` and call `releaseQueues()` once consent lands. Tracking mode is set at init — there's no runtime toggle to flip.
 
 ## Bridge the Decision to the Client (When You Need To)
 
@@ -118,6 +118,8 @@ Inline the variation key as a `data-` attribute on the root, a `window.__CV__` J
     <!-- or, equivalently, a script tag -->
     <script>window.__CV__ = {"homepage-hero":"version-b"};</script>
 ```
+
+> **Escape what you inline.** Serialize the payload with `JSON.stringify` and HTML-escape it before embedding (`<`, `>`, `&`, and `</` inside a `<script>`); never write a raw cookie or visitor-supplied value into the markup unescaped.
 
 Cheap and works for any framework. The client doesn't need the SDK at all if it isn't going to bucket new experiences or trigger conversions itself.
 
@@ -139,7 +141,7 @@ export async function loader({ context, request }) {
 
 export default function Home() {
   const { variation } = useLoaderData();
-  return variation?.variationKey === 'version-b' ? <HeroB /> : <HeroA />;
+  return variation?.key === 'version-b' ? <HeroB /> : <HeroA />;
 }
 ```
 
@@ -154,6 +156,8 @@ You have two broad options for conversions, and most apps use both depending on 
 ### Server-side conversion
 
 When the goal completion happens on the server (an order webhook fires, an API endpoint is hit, a backend job processes a renewal), call `trackConversion` from the same server context — using the **same visitor ID** that was used to bucket the experience earlier. This is the cleanest path when the conversion event is something your server already handles.
+
+> **Verify the webhook before trusting it.** An order/event webhook is an unauthenticated public endpoint — verify the platform's signature (e.g. Shopify's `X-Shopify-Hmac-SHA256`, or your own shared-secret HMAC) and reject mismatches *before* calling `trackConversion`, or anyone can forge conversions and revenue. The handlers below omit the check for brevity.
 
 ```javascript JavaScript
 // Example: order webhook handler
@@ -256,7 +260,7 @@ The browser side can then either:
 ## Common Pitfalls
 
 - **Different visitor IDs across calls.** The server bucketed visitor `abc`; later the client fires a conversion as `xyz`. Convert can't link the two. Always keep one ID per visitor, set it once, read it everywhere.
-- **Server-side SDK not awaited.** `createContext` before `onReady()` (JS) / `isReady()` (PHP) returns true means the SDK hasn't fetched its config yet — bucketing will fail or return null. Always wait for ready, or initialize at server boot and keep the instance warm.
-- **Forgetting to flush in short-lived runtimes.** In Node, the SDK's batch timer might not fire before the function exits. Call `releaseQueues()` before returning from short-lived handlers (serverless, edge functions). PHP flushes automatically on shutdown via `register_shutdown_function`.
+- **Server-side SDK not awaited.** `createContext` before `onReady()` (JS) / `isReady()` (PHP) returns true means the SDK hasn't fetched its config yet — bucketing will fail or return null. Always wait for ready, or initialize at server boot and keep the instance warm. (Ruby's `ConvertSdk.create` fetches config synchronously, so a client built at boot is ready as soon as `create` returns — just don't decide before it does.)
+- **Forgetting to flush in short-lived runtimes.** In Node, the SDK's batch timer might not fire before the function exits. Call `releaseQueues()` before returning from short-lived handlers (serverless, edge functions). PHP flushes automatically on shutdown via `register_shutdown_function`. Ruby long-running servers drain via the background flush timer, but short-lived runtimes (AWS Lambda, CLI tasks, Sidekiq shutdown) must call `flush` / `release_queues` explicitly.
 - **Re-creating the SDK per request.** Heavy. Initialize the SDK once at process boot and reuse it; create a fresh `Context` per request from the same SDK instance.
 - **Skipping the SDK and POSTing to the tracking API directly.** Hand-rolling HTTP requests bypasses the SDK's payload construction, dedup, batching, and retry handling. Use `trackConversion`.

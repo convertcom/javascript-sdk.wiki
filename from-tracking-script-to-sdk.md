@@ -2,7 +2,7 @@
 
 When you use a Convert SDK directly instead of the classic Convert tracking script, the SDK becomes the **runtime engine** for the rules and goals you configured in the Convert UI — but **you become the trigger and context provider**. Nothing auto-detects URLs, clicks, geolocation, or visitor state for you. You provide them on every call and you decide when each conversion fires.
 
-This page maps Convert UI concepts (goal types, audience rules, location rules, experience types) to the SDK calls and parameters you'd use to replicate them. The mapping is the same across every Convert SDK — JavaScript and PHP today, and the same shape will apply to future SDKs (iOS, Android, etc.) when they ship. Code snippets below are shown side-by-side in JavaScript and PHP where the trigger surface allows; browser-only patterns are explicitly marked.
+This page maps Convert UI concepts (goal types, audience rules, location rules, experience types) to the SDK calls and parameters you'd use to replicate them. The mapping is the same across every Convert SDK — JavaScript, PHP, and Ruby today, and the same shape will apply to future SDKs (iOS, Android, etc.) when they ship. Code snippets below are shown side-by-side in JavaScript, PHP, and Ruby where the trigger surface allows; browser-only patterns are explicitly marked.
 
 > **See also:** [Server-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/server-side-experimentation), [Running Experiences](https://github.com/convertcom/javascript-sdk/wiki/running-experiences), [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions), [Rule Evaluation](https://github.com/convertcom/javascript-sdk/wiki/rule-evaluation).
 
@@ -78,7 +78,7 @@ These are the most common UI rule types and what to pass. If your rule reference
 | Plan / tier / role | `visitorProperties.plan`, `visitorProperties.role`, etc. | Your application state |
 | Custom segment | Use `runCustomSegments(['segment-key'], { ...properties })` before bucketing — see [Visitor Context](https://github.com/convertcom/javascript-sdk/wiki/visitor-context) | n/a |
 
-If your rule uses a value the SDK couldn't evaluate (because the key wasn't in the attributes you passed), the SDK returns a `RuleError.NeedMoreData` — not a `false` match. That's how you tell "the visitor genuinely didn't qualify" from "you forgot to pass the key". The SDK's debug logs surface which keys were missing — see the [Troubleshooting](https://github.com/convertcom/javascript-sdk/wiki/troubleshooting) page.
+If your rule uses a value the SDK couldn't evaluate (because the key wasn't in the attributes you passed), the SDK returns a need-more-data `RuleError` (`RuleError.NEED_MORE_DATA` in JS, `RuleError::NeedMoreData` in PHP, `RuleError::NEED_MORE_DATA` in Ruby) — not a `false` match. (The Python SDK instead returns `None` and surfaces the reason through `context.diagnose_experience(key)`, e.g. `DiagnosticReason.AUDIENCE_MISMATCH`.) That's how you tell "the visitor genuinely didn't qualify" from "you forgot to pass the key". The SDK's debug logs surface which keys were missing — see the [Troubleshooting](https://github.com/convertcom/javascript-sdk/wiki/troubleshooting) page.
 
 ### URL parsing detail
 
@@ -92,7 +92,7 @@ Fullstack projects support two experience types. Both use the same `runExperienc
 
 | `type` field on `ConfigExperience` | What it does | SDK pattern |
 |---|---|---|
-| `a/b_fullstack` | Standard A/B test. Visitor is bucketed into one variation; you render or apply that variation. Goal hits attribute to the bucketed variation. | `runExperience('exp-key')` → check `variation.variationKey` and render accordingly. |
+| `a/b_fullstack` | Standard A/B test. Visitor is bucketed into one variation; you render or apply that variation. Goal hits attribute to the bucketed variation. | `runExperience('exp-key')` → check `variation.key` and render accordingly. |
 | `feature_rollout` | Feature flag rollout. Variations represent feature states (enabled/disabled, or per-variant variable values). Goals are typically tied to the feature's effect rather than a variant comparison. | `runFeature('feature-key')` → check `feature.status` (`'enabled'` / `'disabled'`) and read `feature.variables`. See [Running Features](https://github.com/convertcom/javascript-sdk/wiki/running-features). |
 
 You can run both kinds in the same project. A/B tests use experiment-style reporting; feature rollouts use feature-status reporting.
@@ -212,7 +212,7 @@ app.post('/newsletter/subscribe', async (req, res) => {
 
 ### Custom / programmatically-triggered goal
 
-Browser and server both. Tracking script: customer calls `_conv_q.push({ what: 'tag', params: { ID: '12345' }})` or `_conv_q.push({ what: 'trigger-goal', params: { goal_id: '...' }})`.
+Browser and server both. Tracking script: the customer pushes the exposed `triggerConversion` method onto the queue — `_conv_q.push(['triggerConversion', goalId])` (or the object form `_conv_q.push({ what: 'triggerConversion', params: { goalId: '...' } })`).
 
 SDK equivalent: just call `trackConversion` directly. There is no queue, no indirection.
 
@@ -226,7 +226,7 @@ This is the most natural fit between the two worlds — anywhere you'd have push
 
 ### Revenue / transactional goal
 
-Browser and server both. UI config: a goal flagged as transactional/revenue-bearing. Tracking script auto-fires when the corresponding trigger (typically a click or URL goal) fires, attaching revenue data the customer set on `_conv_q` or via `convert.currentData.transaction`.
+Browser and server both. UI config: a goal flagged as transactional/revenue-bearing. Tracking script auto-fires when the corresponding trigger (typically a click or URL goal) fires, attaching revenue the customer pushed onto `_conv_q` via `pushRevenue` / `sendRevenue` (or revenue Convert auto-detected from the page).
 
 SDK pattern: pass `conversionData` on the `trackConversion` call. The most reliable place for this is server-side (e.g. an order webhook) because client-side conversions can be blocked or lost on the navigation away from checkout.
 
@@ -240,7 +240,7 @@ userContext.trackConversion('purchase-completed', {
 });
 ```
 
-Conversion count (unique visitors who converted) is dedup'd by visitor per goal. **Revenue accumulates across distinct `transactionId` values for the same visitor** — so multiple orders from the same customer add up, but the conversion count itself is 1. For subscription renewals where you want every renewal to count as its own transaction, pass `conversionSetting: { forceMultipleTransactions: true }` — see [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions).
+Conversion count (unique visitors who converted) is dedup'd by visitor per goal — it stays 1 no matter how many times you fire. By default, though, repeat conversions for the same visitor + goal are dropped **entirely**, including their transaction events — so a returning customer's separate orders won't add to revenue on their own. To accumulate revenue across a visitor's distinct `transactionId` values (while keeping the conversion count at 1), pass `conversionSetting: { forceMultipleTransactions: true }` on each transactional call: the conversion event is still deduped, but the transaction is sent and Convert accumulates revenue by `transactionId`. See [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions).
 
 ### Engagement goals (time on page, scroll depth)
 
@@ -253,7 +253,7 @@ These have no built-in SDK equivalent — the tracking script auto-watches; no S
 let fired = false;
 window.addEventListener('scroll', () => {
   if (fired) return;
-  const pct = (window.scrollY + window.innerHeight) / document.body.scrollHeight;
+  const pct = (window.scrollY + window.innerHeight) / (document.documentElement.scrollHeight || document.body.scrollHeight);
   if (pct >= 0.75) {
     userContext.trackConversion('scrolled-75-percent');
     fired = true;
@@ -277,7 +277,7 @@ A brief checklist of behaviors you'll re-implement (or accept as unsupported):
 | Cross-domain visitor linking via signal redirects | You plumb the visitor ID across domains yourself (URL parameter on outbound links, or sync server-side). |
 | Audience re-evaluation on SPA navigation | Call `runExperience` / `runExperiences` again with updated `locationProperties` after navigation. |
 | Consent queue gating | You gate calls behind your consent signal. See [Client-Side Experimentation > Consent](https://github.com/convertcom/javascript-sdk/wiki/client-side-experimentation). |
-| `_conv_q` API (`addListener`, `tag`, `addRevenue`, …) | Call SDK methods directly — there is no queue. Event hooks are available via `convertSDK.on(SystemEvents.X, ...)`; see [Event System](https://github.com/convertcom/javascript-sdk/wiki/event-system). |
+| `_conv_q` API (`addListener`, `triggerConversion`, `pushRevenue`, …) | Call SDK methods directly — there is no queue. Event hooks are available via `convertSDK.on(SystemEvents.X, ...)`; see [Event System](https://github.com/convertcom/javascript-sdk/wiki/event-system). |
 | Visual Editor changes (DOM mutations defined in the UI) | Not delivered to Fullstack-SDK callers. Variation changes in Fullstack are `fullStackFeature` change types — feature variables you read in your code, not pre-baked DOM mutations. See [Data Model > Variation Changes](https://github.com/convertcom/javascript-sdk/wiki/data-model). |
 | Cross-experience mutual exclusion / experiment groups | Configured in the UI; the SDK respects it when bucketing. No additional code needed. |
 
@@ -326,7 +326,7 @@ The classic tracking script re-evaluates audiences on every URL change. No SDK d
 **Browser** — three reasonable strategies:
 
 - **Once per session.** Bucket every active experience at app boot, store the result, never re-run. Simplest, but audience rules that depend on URL won't catch SPA navigations into newly-eligible pages.
-- **On every navigation.** Hook your router and call `runExperiences` again with the updated `locationProperties.url`. Catches SPA-eligible audiences correctly. Without a configured `DataStore`, this re-fires the exposure event each time — the server-side metrics processor dedups by visitor+experience, so reports are unaffected, but your wire traffic is N× the visitor count.
+- **On every navigation.** Hook your router and call `runExperiences` again with the updated `locationProperties.url`. Catches SPA-eligible audiences correctly. The SDK's in-memory state dedups these re-runs within a single page load, so SPA navigations don't re-fire the exposure event; only a full reload (a new SDK instance) starts fresh and re-fires it once. The server-side metrics processor also dedups by visitor+experience, so reports are unaffected either way — a `DataStore` is what extends the dedup across reloads and sessions to keep the wire clean.
 - **Configure a DataStore.** With a persistent DataStore set on the SDK, the dedup is on the SDK side — re-running `runExperience` reads the cached decision and skips the wire call. This is the recommended approach if you re-run on every navigation. See [Persistent DataStore](https://github.com/convertcom/javascript-sdk/wiki/persistent-datastore).
 
 **Server** — call `runExperience(s)` once per request that needs the decision, with the request's URL and visitor properties. The SDK's batching + per-request shutdown flush handle the event tally; a `DataStore` (database, cache, etc.) is what makes the dedup span across requests for the same visitor.

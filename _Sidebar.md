@@ -37,6 +37,9 @@
 - [Server-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/server-side-experimentation)
 - [Tracking Script → SDK](https://github.com/convertcom/javascript-sdk/wiki/from-tracking-script-to-sdk)
 - [Troubleshooting](https://github.com/convertcom/javascript-sdk/wiki/troubleshooting)
+- [Direct Tracking Endpoint](https://github.com/convertcom/javascript-sdk/wiki/direct-tracking-endpoint)
+- [QA & Preview](https://github.com/convertcom/javascript-sdk/wiki/qa-and-preview)
+- [Mutually Exclusive Experiments](https://github.com/convertcom/javascript-sdk/wiki/mutual-exclusion)
 
 **Edge & Integrations**
 

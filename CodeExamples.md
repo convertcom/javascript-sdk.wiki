@@ -92,6 +92,48 @@ convertSDK.onReady().then(() => {
 });
 ```
 
+### Preview a Specific Variation
+
+Forces one variation of one experience for this context, bypassing audiences, locations, environment, experience and variation status, bucketing, and any stored decision. The context then leaves **zero trace** — no tracking events and no visitor-state writes, for any experience it runs.
+
+```typescript
+import ConvertSDK, {parsePreviewParam} from '@convertcom/js-sdk';
+
+// Parse the `{experienceId}.{variationId}` value your app received
+const preview = parsePreviewParam(
+  new URLSearchParams(window.location.search).get('convert_preview') ?? ''
+);
+
+if (preview) {
+  await context.setPreview(preview); // { experienceId, variationId }
+}
+
+// The previewed experience now returns the forced variation, from either API
+const variation = context.runExperience('experience-key');
+const all = context.runExperiences();
+```
+
+**`parsePreviewParam(value)`**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| value | string | Yes | A `{experienceId}.{variationId}` string |
+
+**Returns:** `{experienceId: string, variationId: string}` — or `null` for any other shape (missing dot, extra dot, empty or non-numeric segment, non-string input). Pure function: it never throws and never logs, so the `if (preview)` guard falls straight through to normal behavior.
+
+**`context.setPreview(input)`**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| input.experienceId | string | Yes | Numeric ID of the experience to preview |
+| input.variationId | string | Yes | Numeric ID of the variation to force |
+
+**Returns:** `Promise<void>`
+
+If the experience is not in the config the SDK already holds — a draft, for instance — it is fetched on demand, so no debug token is needed. Unknown IDs are ignored with a warning and the visitor sees normal behavior. Await the call before running the experience.
+
+See [QA & Preview](qa-and-preview) for preview links end to end, including the server-side cookie pattern.
+
 ---
 
 ## Running Features
@@ -289,7 +331,7 @@ Evaluates segment rules and updates custom segments in the user context.
 
 ```typescript
 userContext.runCustomSegments(['segment-key-1', 'segment-key-2'], {
-  enabled: true
+  ruleData: {plan: 'pro'}
 });
 ```
 
@@ -298,9 +340,9 @@ userContext.runCustomSegments(['segment-key-1', 'segment-key-2'], {
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | segmentsKeys | string[] | Yes | List of segment keys to evaluate |
-| visitorProperties | object | No | Key-value pairs used for segment matching |
+| attributes | object | No | `ruleData`: key-value pairs used for segment matching, merged over the visitor properties |
 
-**Returns:** void
+**Returns:** `RuleError` on a matching failure, otherwise nothing
 
 #### Full Example
 
@@ -320,7 +362,7 @@ const convertSDK: ConvertInterface = new ConvertSDK(config);
 convertSDK.onReady().then(() => {
   const context: ContextInterface = convertSDK.createContext('user-unique-id');
   context.runCustomSegments(['segment-key'], {
-    enabled: true
+    ruleData: {plan: 'pro'}
   });
 });
 ```

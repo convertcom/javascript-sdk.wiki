@@ -25,13 +25,14 @@ const config = {
   data: projectData,       // static project configuration (alternative to sdkKey)
   events: {
     batch_size: 10,        // max events per network batch
-    release_interval: 10000 // time in ms between queue releases
+    release_interval: 1000 // time in ms between queue releases
   },
   network: {
     tracking: true,        // set false to disable tracking events
     cacheLevel: 'default', // 'low' for short-lived cache (dev only)
     source: 'js-sdk'       // source identifier in network requests
-  }
+  },
+  debugToken: ''           // QA only -- never ship to production
 };
 ```
 
@@ -47,12 +48,13 @@ const config = {
 | `data` | object | Yes (or `sdkKey`) | — | Static project configuration object (alternative to `sdkKey`). |
 | `dataStore` | object \| null | No | `null` | Persistent DataStore for bucketing decisions across sessions. Must implement `get(key)` and `set(key, value)`. |
 | `dataRefreshInterval` | number | No | `300000` | How often (in ms) to refresh configuration from the CDN. |
+| `debugToken` | string | No | — | QA/debug secret that widens the config fetch to every non-archived experience, drafts and paused ones included. See [Debug Token](#debug-token) below. |
 
 ### `logger`
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `logLevel` | LogLevel | `LogLevel.WARN` | Minimum log level: `DEBUG`, `INFO`, `WARN`, `ERROR`, `SILENT`. |
+| `logLevel` | LogLevel | `LogLevel.DEBUG` | Minimum log level: `DEBUG`, `INFO`, `WARN`, `ERROR`, `SILENT`. |
 | `customLoggers` | array | `[]` | Array of third-party logger instances. |
 
 ### `bucketing`
@@ -68,7 +70,7 @@ const config = {
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `batch_size` | number | `10` | Maximum number of network requests released per batch. |
-| `release_interval` | number | `10000` | Time in milliseconds between queue releases. |
+| `release_interval` | number | `1000` | Time in milliseconds between queue releases. |
 
 ### `network`
 
@@ -78,6 +80,25 @@ const config = {
 | `cacheLevel` | string | `'default'` | Set to `'low'` for short-lived cache (development only). |
 | `source` | string | `'js-sdk'` | Source identifier included in network requests. |
 
+## Debug Token
+
+By default the SDK receives only the experiences that are actively serving. Setting `debugToken` widens the config fetch to every non-archived experience — drafts and paused ones included — and bypasses the server-side config cache, so QA changes appear immediately.
+
+```typescript
+const convertSDK = new ConvertSDK({
+  sdkKey: 'xxx',
+  debugToken: 'your-debug-token'
+} as ConvertConfig);
+```
+
+Generate a token from a variation's **Preview** panel in the Convert app; it expires after 24 hours. While it is set, the SDK also lowers its own config cache level regardless of `network.cacheLevel`.
+
+The token is sent **only** on config requests — never to the tracking endpoint. Treat it as a secret and keep it out of your logs.
+
+> **Never ship a debug token to production.** It exposes unreleased experiments in the config. Keep it behind an environment variable in a QA/staging build and remove it before release.
+
+Previewing a single variation needs no debug token at all — see [QA & Preview](qa-and-preview).
+
 ## Project Data Structure
 
 The `data` / `projectData` structure is documented in the [Data Model](data-model) and at the [Convert Serving API docs](https://api.convert.com/doc/serving/#tag/Project-Config).
@@ -86,3 +107,4 @@ The `data` / `projectData` structure is documented in the [Data Model](data-mode
 
 - [Initialization](Initialization) -- how to use these config options when starting the SDK
 - [Code Examples](CodeExamples) -- complete examples for every SDK method
+- [QA & Preview](qa-and-preview) -- debug tokens and preview links

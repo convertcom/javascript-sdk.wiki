@@ -26,9 +26,9 @@ This wiki contains two types of pages:
 | [Quickstart](Quickstart) | Step-by-step JS/TS setup and first experiment |
 | [Installation](Installation) | Install via npm, yarn, or CDN |
 | [Initialization](Initialization) | Import patterns, SDK Key init, static config, `onReady()` |
-| [Configuration Options](Configuration) | Full SDK config reference |
-| [TypeScript Types](ConfigTypes) | TypeScript interfaces and type definitions |
-| [Code Examples](CodeExamples) | Complete JS/TS examples for all SDK methods |
+| [Configuration Options](Configuration) | Full SDK config reference, including the `debugToken` QA option |
+| [TypeScript Types](ConfigTypes) | Where the types come from — generated config entity types vs. the hand-written SDK surface, and how to import them |
+| [Code Examples](CodeExamples) | Complete JS/TS examples for all SDK methods, including `setPreview()` |
 
 ## Core Concepts (Shared)
 
@@ -52,6 +52,12 @@ This wiki contains two types of pages:
 | [Tracking Conversions](tracking-conversions) | Goal tracking, conversion events, revenue tracking |
 | [Visitor Context & Properties](visitor-context) | Visitor identification, custom properties, cross-session persistence |
 | [Persistent DataStore](persistent-datastore) | Custom data store integration for visitor state persistence |
+| [QA & Preview](qa-and-preview) | Debug tokens (loading draft/paused experiences into the config) and preview links that force one variation with zero trace |
+| [Mutually Exclusive Experiments](mutual-exclusion) | The `bucketed_into_experience_key` audience rule — excluding or deliberately layering experiments |
+| [Client-Side Experimentation](client-side-experimentation) | Running the SDK in the browser |
+| [Server-Side Experimentation](server-side-experimentation) | Running the SDK on the server, and splitting the decision from the rendering |
+| [Tracking Script → SDK](from-tracking-script-to-sdk) | Moving from the web tracking script to Full Stack |
+| [Direct Tracking Endpoint](direct-tracking-endpoint) | Posting events to the tracking endpoint without an SDK |
 | [Troubleshooting](troubleshooting) | Common issues, debugging techniques, diagnostic steps |
 
 ## Edge & Integrations (Shared)
@@ -60,6 +66,7 @@ This wiki contains two types of pages:
 |------|-------------|
 | [Cloudflare Workers](cloudflare-workers) | Edge-side experimentation using Cloudflare Workers |
 | [LLM / AI Testing](llm-testing) | Server-side A/B testing for LLM prompts and responses via llms.txt |
+| [Shopify](shopify) | Convert's Shopify integration |
 
 ## Contributing
 

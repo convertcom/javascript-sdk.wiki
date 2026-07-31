@@ -44,7 +44,7 @@ import type {ConvertInterface, ConvertConfig} from '@convertcom/js-sdk';
 import ConvertSDK from '@convertcom/js-sdk';
 
 const convertSDK: ConvertInterface = new ConvertSDK({
-  projectConfig: { /* your static project configuration */ },
+  data: { /* your static project configuration */ },
   environment: 'staging'
 } as ConvertConfig);
 
@@ -77,13 +77,21 @@ As long as the `userId` and experience configuration remain the same, bucketing 
 
 Every `userContext` method that runs experiences or features accepts an optional `attributes` object:
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `locationProperties` | object | Key-value pairs used for evaluating experience locations |
-| `visitorProperties` | object | Key-value pairs used for evaluating experience audiences (overwrites same keys from context creation) |
-| `updateVisitorProperties` | boolean | Whether to permanently update in-memory visitor properties |
-| `enableTracking` | boolean | Whether to track bucketing events immediately (default: `true`) |
-| `environment` | string | Override environment for this call |
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `locationProperties` | object | — | Key-value pairs used for evaluating experience locations |
+| `visitorProperties` | object | — | Key-value pairs used for evaluating experience audiences (overwrites same keys from context creation) |
+| `updateVisitorProperties` | boolean | `false` | Whether to permanently update in-memory visitor properties |
+| `enableTracking` | boolean | `true` | Whether to track bucketing events immediately |
+| `enableStorage` | boolean | `true` | Whether to persist the bucketing decision to the visitor store — the in-memory map and any configured [DataStore](persistent-datastore). Set `false` for a decision that leaves nothing behind |
+| `suppressEvents` | boolean | `false` | Suppress the `location.activated` / `location.deactivated` event fires **only**. Location and audience matching are unaffected, and this is independent of `enableTracking` and `enableStorage` |
+| `ignoreLocationProperties` | boolean | `false` | Skip location matching for this call |
+| `forceVariationId` | string | — | Force a specific variation instead of bucketing the visitor |
+| `environment` | string | context value | Override the environment for this call |
+| `typeCasting` | boolean | `true` | Feature methods only — auto-convert variable values to their defined type |
+| `experienceKeys` | string[] | — | Feature methods only — limit evaluation to specific experiences |
+
+`enableStorage` and `suppressEvents` are what a preview context sets for you to leave zero trace; you rarely set them by hand. See [QA & Preview](qa-and-preview).
 
 ## Next Steps
 

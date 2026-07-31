@@ -54,6 +54,7 @@ packages:
     "paths": {
       "@convertcom/js-sdk-api": ["./javascript-sdk/packages/api"],
       "@convertcom/js-sdk-bucketing": ["./javascript-sdk/packages/bucketing"],
+      "@convertcom/js-sdk-cloudflare": ["./javascript-sdk/packages/cloudflare"],
       "@convertcom/js-sdk-data": ["./javascript-sdk/packages/data"],
       "@convertcom/js-sdk-enums": ["./javascript-sdk/packages/enums"],
       "@convertcom/js-sdk-event": ["./javascript-sdk/packages/event"],
@@ -99,3 +100,5 @@ yarn
 cd javascript-sdk && yarn
 yarn build
 ```
+
+> **Minimum release age.** The SDK repo's `.yarnrc.yml` sets `npmMinimalAgeGate`, so an install inside the submodule refuses any dependency version published less than three days ago — a supply-chain guard, since smash-and-grab malware is usually yanked within hours. `@convertcom/*` packages are exempt so the release chain never stalls. The gate is a Yarn 4 feature and the repo pins `yarn@4.10.3` via `packageManager`; let Corepack honor that pin rather than forcing another Yarn version.

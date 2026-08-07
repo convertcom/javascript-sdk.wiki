@@ -10,7 +10,7 @@ This guide walks through the moving parts:
 
 As with the rest of the guides, the patterns below are options to pick from, not a single mandatory recipe.
 
-> **See also:** [Client-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/client-side-experimentation), [Server-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/server-side-experimentation), [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions).
+> **See also:** [Client-Side Experimentation](client-side-experimentation), [Server-Side Experimentation](server-side-experimentation), [Tracking Conversions](tracking-conversions).
 
 ## The Checkout Boundary
 
@@ -40,11 +40,11 @@ You can bucket on the storefront, on your server, or both. Pick based on where t
 
 If you're running Hydrogen, Remix on Oxygen, Next.js with Shopify Storefront API, or any other SSR setup, the request handler is the cleanest place to bucket. The visitor lands on a server-rendered page; you bucket once, render the variant directly into the HTML, write the bucketing payload into cart attributes (so it survives into checkout), and you're done.
 
-See [Server-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/server-side-experimentation) for the general server-side pattern. Shopify-specific addition: instead of (or in addition to) returning the variation through your framework's data channel, write it to the cart so the checkout-side pixel can read it later.
+See [Server-Side Experimentation](server-side-experimentation) for the general server-side pattern. Shopify-specific addition: instead of (or in addition to) returning the variation through your framework's data channel, write it to the cart so the checkout-side pixel can read it later.
 
 ### Storefront-side bucketing
 
-If your store is a classic Liquid theme or a non-SSR storefront, you can bucket on the storefront with the client-side SDK. See [Client-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/client-side-experimentation). The constraint is the same: whatever you bucket has to make it into cart attributes before the visitor reaches checkout, so the pixel can attribute the conversion.
+If your store is a classic Liquid theme or a non-SSR storefront, you can bucket on the storefront with the client-side SDK. See [Client-Side Experimentation](client-side-experimentation). The constraint is the same: whatever you bucket has to make it into cart attributes before the visitor reaches checkout, so the pixel can attribute the conversion.
 
 ### Hybrid
 
@@ -59,7 +59,7 @@ The pixel needs to know two things at conversion time:
 
 The reliable transport is the cart. A common pattern:
 
-- Keep the visitor ID in a first-party cookie on the storefront, the way you would for any server-side experimentation (see [Server-Side Experimentation > Stable Visitor Identity](https://github.com/convertcom/javascript-sdk/wiki/server-side-experimentation)). Read it server-side, set it if absent.
+- Keep the visitor ID in a first-party cookie on the storefront, the way you would for any server-side experimentation (see [Server-Side Experimentation > Stable Visitor Identity](server-side-experimentation)). Read it server-side, set it if absent.
 - On each bucketing call, write the assignment into cart attributes. One simple shape — a single JSON-encoded attribute with everything the pixel needs:
 
 ```javascript JavaScript
@@ -95,7 +95,7 @@ A second cookie or attribute for just the visitor ID is also fine if you'd rathe
 
 ## 3. Trigger Storefront-Side Conversions Normally
 
-Goals that complete on the storefront (CTA clicks, newsletter signups, anything pre-checkout) work the same as in any client-side or server-side flow — call `trackConversion` from the SDK on the storefront or server side. See [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions).
+Goals that complete on the storefront (CTA clicks, newsletter signups, anything pre-checkout) work the same as in any client-side or server-side flow — call `trackConversion` from the SDK on the storefront or server side. See [Tracking Conversions](tracking-conversions).
 
 You only need the pixel for goals that fire inside Shopify's checkout context.
 
@@ -195,7 +195,7 @@ The backend also gets you dedup, retries, and the SDK's batching for free — an
 
 **Option B — POST directly to the Convert tracking endpoint from the pixel.** Skip the merchant backend hop and have the pixel construct the tracking payload itself. Lighter and one fewer round-trip, but you re-implement the payload shape the SDK would otherwise build for you, and you take on dedup and retries by hand. Reasonable only if you have a strong reason to avoid the extra hop and you're comfortable maintaining the payload by hand. Most stores are better off with Option A.
 
-If you go this route — or if you adapt Option A to call the tracking endpoint from a backend HTTP client instead of forwarding through the SDK — read [Direct Tracking Endpoint](https://github.com/convertcom/javascript-sdk/wiki/direct-tracking-endpoint) first. The tracking server applies a bot filter to incoming requests, and default server-side HTTP-client User-Agents (`node`, `undici`, `axios/X`, `python-requests/X`, `GuzzleHttp/X`, etc.) are silently dropped: the request returns `200 OK` and your client thinks the event landed, but it never reaches reports. The fix is a `User-Agent: ConvertAgent/<version>` header on every direct POST. The browser-side pixel itself sends the browser's UA, so it isn't affected by the bot filter; the warning matters specifically when you put a server in the loop.
+If you go this route — or if you adapt Option A to call the tracking endpoint from a backend HTTP client instead of forwarding through the SDK — read [Direct Tracking Endpoint](direct-tracking-endpoint) first. The tracking server applies a bot filter to incoming requests, and default server-side HTTP-client User-Agents (`node`, `undici`, `axios/X`, `python-requests/X`, `GuzzleHttp/X`, etc.) are silently dropped: the request returns `200 OK` and your client thinks the event landed, but it never reaches reports. The fix is a `User-Agent: ConvertAgent/<version>` header on every direct POST. The browser-side pixel itself sends the browser's UA, so it isn't affected by the bot filter; the warning matters specifically when you put a server in the loop.
 
 You can also use a Shopify [order webhook](https://shopify.dev/docs/api/admin-rest/current/resources/webhook) (`orders/paid`, `orders/create`) as a fallback or replacement for `checkout_completed`. Order webhooks are server-to-server and can't be blocked by an ad-blocker the way a pixel-side `fetch` can, but they typically arrive a few seconds after the purchase. Many stores fire both and dedup on transaction ID.
 
@@ -203,7 +203,7 @@ You can also use a Shopify [order webhook](https://shopify.dev/docs/api/admin-re
 
 `checkout_completed` can fire more than once for a single purchase (refresh on the thank-you page, certain post-purchase flows). Treat the conversion path as needing dedup:
 
-- If you're forwarding to a backend (Option A), the backend goes through the SDK. Mind the default: the SDK records a visitor's **first** conversion for a goal and then drops every repeat for that same visitor + goal — including the transaction event. So a `checkout_completed` that re-fires for the *same* purchase is safely ignored, but a returning customer's *separate* order would be dropped too. Passing `conversionSetting: { forceMultipleTransactions: true }` (as the sample above does, mirroring the official Convert Shopify App pixel) sends every transaction; Convert then keys revenue on `transactionId`, so re-fires of the same order (same token) collapse while distinct orders accumulate — and the conversion count still stays at one per visitor. See [Tracking Conversions](https://github.com/convertcom/javascript-sdk/wiki/tracking-conversions) for the full force-multiple-transactions model.
+- If you're forwarding to a backend (Option A), the backend goes through the SDK. Mind the default: the SDK records a visitor's **first** conversion for a goal and then drops every repeat for that same visitor + goal — including the transaction event. So a `checkout_completed` that re-fires for the *same* purchase is safely ignored, but a returning customer's *separate* order would be dropped too. Passing `conversionSetting: { forceMultipleTransactions: true }` (as the sample above does, mirroring the official Convert Shopify App pixel) sends every transaction; Convert then keys revenue on `transactionId`, so re-fires of the same order (same token) collapse while distinct orders accumulate — and the conversion count still stays at one per visitor. See [Tracking Conversions](tracking-conversions) for the full force-multiple-transactions model.
 - If you're POSTing directly (Option B), implement dedup yourself — typically by tracking a set of seen `transactionId`s in the pixel's storage between events.
 
 ## Subscription / Granular Goal Triggering
@@ -214,7 +214,7 @@ If your store sells subscriptions and you want distinct goals for subscription v
 
 The shape of a Fullstack-on-Shopify integration:
 
-1. **Storefront / server**: bucket experiences with the SDK using a stable visitor-ID cookie. Write `{ visitorId, bucketing[] }` into a cart attribute on every bucketing decision. Render variants directly (server-side) or apply them client-side per [Client-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/client-side-experimentation).
+1. **Storefront / server**: bucket experiences with the SDK using a stable visitor-ID cookie. Write `{ visitorId, bucketing[] }` into a cart attribute on every bucketing decision. Render variants directly (server-side) or apply them client-side per [Client-Side Experimentation](client-side-experimentation).
 2. **Pre-checkout goals**: call `trackConversion` on the storefront / server using the SDK, same as any other site.
 3. **Custom Web Pixel**: subscribe to the Shopify customer events you need. On each event, read the cart attribute, then either (Option A) forward to your backend which calls `trackConversion` via the SDK, or (Option B) POST to the Convert tracking endpoint directly.
 4. **Optional fallback**: a Shopify order webhook handler that calls `trackConversion` server-side using the visitor ID stored in the order's note-attributes. Dedup by transaction ID.

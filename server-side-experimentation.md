@@ -4,7 +4,7 @@ Server-side experimentation moves the bucketing decision out of the browser and 
 
 Code samples below are shown in JavaScript, PHP, and Ruby. The shapes (cookie-based visitor ID, request-derived audience/location properties, server-side conversion trigger) translate directly to any other server-capable SDK.
 
-This guide covers the cases that motivate going server-side, the patterns for stable visitor identity, how to bridge a server-side decision to a client that needs to render the variant, and the options for triggering conversions from the server. Nothing here is prescriptive — pick the pattern that fits your stack. For a UI-concept-to-SDK translation reference (audience rule keys, goal trigger recipes, experience types), see [From the Tracking Script to the SDK](https://github.com/convertcom/javascript-sdk/wiki/from-tracking-script-to-sdk).
+This guide covers the cases that motivate going server-side, the patterns for stable visitor identity, how to bridge a server-side decision to a client that needs to render the variant, and the options for triggering conversions from the server. Nothing here is prescriptive — pick the pattern that fits your stack. For a UI-concept-to-SDK translation reference (audience rule keys, goal trigger recipes, experience types), see [From the Tracking Script to the SDK](from-tracking-script-to-sdk).
 
 ## When Server-Side Makes Sense
 
@@ -14,9 +14,9 @@ Some situations where moving the decision to the server pays off:
 - **Decisions that depend on data the browser doesn't have**: account-level entitlements, plan tiers, ML model output, anything you wouldn't want to expose to the client.
 - **Headless commerce / Hydrogen / custom storefronts**: the client surface is several distinct contexts (storefront, checkout, account area, mobile app) and the cleanest place to make one consistent decision is upstream.
 - **Mobile / API backends**: a native app calls your API; the decision belongs at the API boundary, not in the app shell.
-- **Edge experimentation**: a Cloudflare Worker / Lambda@Edge / Vercel Edge function buckets at the CDN tier and rewrites the response before it reaches the browser. See [Cloudflare Workers](https://github.com/convertcom/javascript-sdk/wiki/cloudflare-workers) for an edge-specific walkthrough.
+- **Edge experimentation**: a Cloudflare Worker / Lambda@Edge / Vercel Edge function buckets at the CDN tier and rewrites the response before it reaches the browser. See [Cloudflare Workers](cloudflare-workers) for an edge-specific walkthrough.
 
-If your experiment lives entirely on a single page rendered in the browser with no SSR concerns, server-side bucketing adds complexity without much payoff — [Client-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/client-side-experimentation) covers that case.
+If your experiment lives entirely on a single page rendered in the browser with no SSR concerns, server-side bucketing adds complexity without much payoff — [Client-Side Experimentation](client-side-experimentation) covers that case.
 
 ## Stable Visitor Identity
 
@@ -53,13 +53,13 @@ app.use(async (req, res, next) => {
 });
 ```
 
-See [Visitor Context & Properties](https://github.com/convertcom/javascript-sdk/wiki/visitor-context) for what you can attach to the visitor (visitor properties, default segments) and how they participate in audience evaluation.
+See [Visitor Context & Properties](visitor-context) for what you can attach to the visitor (visitor properties, default segments) and how they participate in audience evaluation.
 
 ## Bucket at the Request Handler
 
 Once you have a context, bucket the experiences relevant to the request. You can bucket every active experience or just the one(s) the current page cares about — whichever keeps the request handler tidy.
 
-> **Important — pass the targeting context yourself.** Server-side, the SDK has no `window`, no `document`, no `navigator`. Every URL, geo, device, browser, UTM, or cookie value your audience and location rules reference has to be derived from the incoming request and passed via `locationProperties` / `visitorProperties`. Omitting a key your rule references means the rule can't evaluate and the visitor isn't bucketed — even if every other condition matched. The full key-by-key mapping is in [From the Tracking Script to the SDK](https://github.com/convertcom/javascript-sdk/wiki/from-tracking-script-to-sdk).
+> **Important — pass the targeting context yourself.** Server-side, the SDK has no `window`, no `document`, no `navigator`. Every URL, geo, device, browser, UTM, or cookie value your audience and location rules reference has to be derived from the incoming request and passed via `locationProperties` / `visitorProperties`. Omitting a key your rule references means the rule can't evaluate and the visitor isn't bucketed — even if every other condition matched. The full key-by-key mapping is in [From the Tracking Script to the SDK](from-tracking-script-to-sdk).
 
 ```javascript JavaScript
 const variation = req.convertContext.runExperience('homepage-hero', {
@@ -88,9 +88,9 @@ const allVariations = req.convertContext.runExperiences({
 
 If most experiences share the same `visitorProperties`, set them once at context creation and they'll apply to every subsequent call: `sdk.createContext(visitorId, { country, device, browser, ... })`. Inline `visitorProperties` on a `runExperience` call override the context-level defaults for that call.
 
-The bucketing call enqueues an exposure event automatically. In short-lived environments (serverless functions, edge workers, single PHP requests) the SDK flushes the queue at the end of the request via a built-in shutdown hook on PHP and via timers / explicit calls on Node. If your runtime is unusually short-lived (e.g. a Cloudflare Worker), call `releaseQueues()` before the response is sent — see [Cloudflare Workers](https://github.com/convertcom/javascript-sdk/wiki/cloudflare-workers) for the edge-specific flush pattern.
+The bucketing call enqueues an exposure event automatically. In short-lived environments (serverless functions, edge workers, single PHP requests) the SDK flushes the queue at the end of the request via a built-in shutdown hook on PHP and via timers / explicit calls on Node. If your runtime is unusually short-lived (e.g. a Cloudflare Worker), call `releaseQueues()` before the response is sent — see [Cloudflare Workers](cloudflare-workers) for the edge-specific flush pattern.
 
-See [Running Experiences](https://github.com/convertcom/javascript-sdk/wiki/running-experiences) for parameters and return-value details.
+See [Running Experiences](running-experiences) for parameters and return-value details.
 
 ## Consent
 
@@ -184,7 +184,7 @@ The hard part is usually carrying the visitor ID from the original bucketing con
 
 When the goal completion happens in the browser (CTA click, form submit, in-page event), call `trackConversion` from the client-side SDK using the same visitor ID. The server doesn't need to be involved.
 
-This is mechanically the same as the conversion path in [Client-Side Experimentation](https://github.com/convertcom/javascript-sdk/wiki/client-side-experimentation) — the only difference is that the bucketing decision was made server-side. Both decisions go to the same visitor and the same project, so the conversion attaches correctly as long as the visitor ID matches.
+This is mechanically the same as the conversion path in [Client-Side Experimentation](client-side-experimentation) — the only difference is that the bucketing decision was made server-side. Both decisions go to the same visitor and the same project, so the conversion attaches correctly as long as the visitor ID matches.
 
 ### Hybrid (server buckets, client converts)
 
@@ -192,7 +192,7 @@ Common for SSR setups: the server makes the decision (so the SSR markup is consi
 
 ## Persistence Across Sessions
 
-Server-side, persistence usually falls out naturally — your application probably already has a database or session store you can wrap as a `dataStore` for the SDK to read/write bucketing decisions. Provide it at SDK init and the SDK will use it for dedup and for re-using previous bucketing decisions when a visitor returns. See [Persistent DataStore](https://github.com/convertcom/javascript-sdk/wiki/persistent-datastore) for the interface and examples.
+Server-side, persistence usually falls out naturally — your application probably already has a database or session store you can wrap as a `dataStore` for the SDK to read/write bucketing decisions. Provide it at SDK init and the SDK will use it for dedup and for re-using previous bucketing decisions when a visitor returns. See [Persistent DataStore](persistent-datastore) for the interface and examples.
 
 If you don't pass a `dataStore`, the SDK keeps bucketing state in memory for the lifetime of the current process/request — fine for stateless servers where bucketing is deterministic on every call (same visitor ID → same variation), but goal-dedup state won't carry across requests without persistence.
 

@@ -1362,9 +1362,9 @@ This is a valid result! It means:
 ### 9.1 Convert SDK Documentation
 
 - **JavaScript SDK:** [github.com/convertcom/javascript-sdk](https://github.com/convertcom/javascript-sdk)
-- **Architecture Overview:** [Architecture](https://github.com/convertcom/javascript-sdk/wiki/architecture-overview)
-- **Bucketing Logic:** [Bucketing Algorithm](https://github.com/convertcom/javascript-sdk/wiki/bucketing-algorithm)
-- **Data Model:** [Data Model Reference](https://github.com/convertcom/javascript-sdk/wiki/data-model)
+- **Architecture Overview:** [Architecture](architecture-overview)
+- **Bucketing Logic:** [Bucketing Algorithm](bucketing-algorithm)
+- **Data Model:** [Data Model Reference](data-model)
 
 ### 9.2 llms.txt Specification
 

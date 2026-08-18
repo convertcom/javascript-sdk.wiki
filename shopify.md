@@ -10,6 +10,8 @@ This guide walks through the moving parts:
 
 As with the rest of the guides, the patterns below are options to pick from, not a single mandatory recipe.
 
+Every code sample here uses either a real SDK/platform symbol or a helper defined in this guide. Anything you have to write yourself is marked at the point it is used with a `// you supply:` comment — if a line has no such marker, the identifier on it is real (placeholder URLs and goal keys are values, not identifiers).
+
 > **See also:** [Client-Side Experimentation](client-side-experimentation), [Server-Side Experimentation](server-side-experimentation), [Tracking Conversions](tracking-conversions).
 
 ## The Checkout Boundary
@@ -64,14 +66,28 @@ The reliable transport is the cart. A common pattern:
 
 ```javascript JavaScript
 // Storefront / Hydrogen — call after running an experience.
-// `variations` is the array returned by `context.runExperiences()`.
-// Each entry is a BucketedVariation: the experience-side fields are on the
+// `variations` is whatever `context.runExperiences()` returned.
+// Each bucketed entry is a BucketedVariation: the experience-side fields are on the
 // object itself (`experienceId`, `experienceKey`); the variation's own
 // identity is `id` / `key` (spread from ExperienceVariationConfig).
 async function writeCartAttribute(cartId, visitorId, variations) {
+  // `runExperiences()` does not always hand back variations. It returns
+  // `undefined` when the context has no visitor ID, and an empty array when
+  // nothing bucketed. Its declared type also admits RuleError / BucketingError
+  // sentinel strings ('convert.com_no_data_found', 'convert.com_need_more_data',
+  // 'convert.com_variation_not_decided'), but the ExperienceManager filters
+  // those out of the run-all result — you only see them from the singular
+  // `runExperience(key)` call. Narrow anyway: mapping the raw return throws on
+  // `undefined`, and a sentinel string would map to an entry of `undefined`s
+  // that the pixel below then reads back as a real assignment.
+  const bucketed = (variations ?? []).filter((v) => v && v.experienceKey);
+  // Nothing bucketed — leave whatever is already on the cart alone instead of
+  // overwriting a good payload with an empty one.
+  if (!bucketed.length) return;
+
   const payload = {
     visitorId,
-    bucketing: variations.map((v) => ({
+    bucketing: bucketed.map((v) => ({
       experienceId:  v.experienceId,
       experienceKey: v.experienceKey,
       variationId:   v.id,
@@ -80,8 +96,9 @@ async function writeCartAttribute(cartId, visitorId, variations) {
   };
   // Encode to keep it opaque (cart attributes are visible to the customer).
   const encoded = btoa(JSON.stringify(payload));
-  // Use whichever Shopify API your stack already uses for cart mutations
-  // (Storefront API GraphQL `cartAttributesUpdate`, Ajax `/cart/update.js`, etc.).
+  // you supply: whichever Shopify API your stack already uses for cart
+  // mutations (Storefront API GraphQL `cartAttributesUpdate`, Ajax
+  // `/cart/update.js`, etc.).
   await updateCartAttributes(cartId, { __cv_data: encoded });
 }
 ```
@@ -89,7 +106,7 @@ async function writeCartAttribute(cartId, visitorId, variations) {
 Two practical notes:
 
 - Cart attributes are visible to the customer (they show up in some checkout views). Encoding (base64) is enough to keep them opaque without being security; don't put anything sensitive in there.
-- Update the attribute whenever the bucketing set changes (new experience bucketed mid-funnel, visitor properties updated, etc.). The pixel will read whatever the cart has at checkout time.
+- Update the attribute whenever the bucketing set changes (new experience bucketed mid-funnel, visitor properties updated, etc.). The pixel will read whatever the cart has at checkout time. Note the one deliberate exception in the sample above: when nothing buckets it returns without writing, so an attribute stamped on an earlier page survives rather than being blanked — which is what you want under the Hybrid pattern, where most pages target no experience. The cost is that a store which *stops* an experience mid-funnel leaves a stale `__cv_data` for the pixel to attribute against; if that applies to you, clear or re-stamp the attribute explicitly.
 
 A second cookie or attribute for just the visitor ID is also fine if you'd rather keep the bucketing list separate from the identity.
 
@@ -121,14 +138,19 @@ The relevant Shopify events for most stores are:
 For the events that carry a checkout payload (`checkout_started`, `payment_info_submitted`, `checkout_completed`), the cart attribute you set on the storefront is available at `event.data.checkout.attributes`:
 
 ```typescript TypeScript
-analytics.subscribe('checkout_completed', (event) => {
+// Defined once here; the conversion patterns below reuse it. `event` is typed
+// `any` because the pixel's own event types aren't imported in this snippet.
+function readCvAttribute(event: any) {
   const attributes = event.data?.checkout?.attributes ?? [];
   const cvAttr = attributes.find((a) => a.key === '__cv_data');
-  if (!cvAttr?.value) return;
+  if (!cvAttr?.value) return null;
+  try { return JSON.parse(atob(cvAttr.value)); }
+  catch { return null; }
+}
 
-  let cv;
-  try { cv = JSON.parse(atob(cvAttr.value)); }
-  catch { return; }
+analytics.subscribe('checkout_completed', (event) => {
+  const cv = readCvAttribute(event);
+  if (!cv) return;
 
   const visitorId = cv.visitorId;
   const bucketing = cv.bucketing; // [{ experienceId, variationId, ... }]
@@ -148,6 +170,8 @@ You have two reasonable options for actually firing the conversion once the pixe
 ```typescript TypeScript
 // Pixel — forwarding pattern
 analytics.subscribe('checkout_completed', async (event) => {
+  // readCvAttribute() is the helper defined above under "Reading the cart
+  // attribute in the pixel".
   const cv = readCvAttribute(event);
   if (!cv) return;
   await fetch('https://your-backend.example.com/convert/conversion', {
@@ -171,10 +195,15 @@ analytics.subscribe('checkout_completed', async (event) => {
 ```
 
 ```javascript JavaScript
-// Backend — calls the SDK on the pixel's behalf
+// Backend — calls the SDK on the pixel's behalf.
+// you supply: `app` (your Express or equivalent app) and `sdk` (your
+// initialized Convert SDK instance).
 app.post('/convert/conversion', async (req, res) => {
   await sdk.onReady();
+  // createContext() returns null if the SDK isn't initialized — guard before
+  // using the context rather than calling straight through it.
   const ctx = sdk.createContext(req.body.visitorId);
+  if (!ctx) return res.sendStatus(503);
   ctx.trackConversion(req.body.goalKey, {
     conversionData: [
       { key: 'amount', value: Number(req.body.amount) },

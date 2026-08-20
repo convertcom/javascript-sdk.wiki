@@ -40,6 +40,7 @@
 - [Direct Tracking Endpoint](https://github.com/convertcom/javascript-sdk/wiki/direct-tracking-endpoint)
 - [QA & Preview](https://github.com/convertcom/javascript-sdk/wiki/qa-and-preview)
 - [Mutually Exclusive Experiments](https://github.com/convertcom/javascript-sdk/wiki/mutual-exclusion)
+- [Split URL Tests](https://github.com/convertcom/javascript-sdk/wiki/split-url-testing)
 
 **Edge & Integrations**
 

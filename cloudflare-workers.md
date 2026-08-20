@@ -364,20 +364,32 @@ if (variation.key === 'modern-assets') {
 
 ### Pattern 3: Split URL Redirect
 
-Serve a completely different origin page without the visitor seeing a redirect:
+Serve a completely different origin page without the visitor seeing a redirect. This replaces the
+`fetchOrigin(request, env)` call in the Pattern 1 handler — pick the origin path from the variation,
+then fetch once:
 
 ```typescript
-if (variation.key === 'new-checkout') {
-  const originUrl = new URL(env.ORIGIN_URL);
-  const url = new URL(request.url);
-  url.hostname = originUrl.hostname;
-  url.port = originUrl.port;
-  url.protocol = originUrl.protocol;
+const originUrl = new URL(env.ORIGIN_URL);
+const url = new URL(request.url);
+url.hostname = originUrl.hostname;
+url.port = originUrl.port;
+url.protocol = originUrl.protocol;
+
+if (variation && typeof variation !== 'string' && variation.key === 'new-checkout') {
   url.pathname = '/checkout-v2' + url.pathname.replace('/checkout', '');
-  // Fetch the alternate page transparently (URL in browser doesn't change)
-  return fetch(new Request(url.toString(), request));
 }
+
+// Fetch the chosen page transparently (URL in browser doesn't change).
+// Assign the response — do NOT `return` from inside the variation branch.
+const originResponse = await fetch(new Request(url.toString(), request));
 ```
+
+> **Never return early from a variation branch.** `ctx.waitUntil(context.releaseQueues('edge'))`
+> runs at the end of the Pattern 1 handler. A `return` inside the branch skips it, so the isolate
+> dies with that arm's exposure event still queued while the other arm's event is flushed normally.
+> The result is one variation systematically under-counted — which surfaces in your report as
+> [Sample Ratio Mismatch](split-url-testing), not as an obvious error. Always let both arms fall
+> through to the same flush and the same `return`.
 
 ### Pattern 4: SPA Injection
 
@@ -507,6 +519,11 @@ if (request.headers.get('Authorization') || url.pathname.startsWith('/account/')
   return fetchOrigin(request, env);
 }
 ```
+
+> Place this bypass **before** you bucket. Like any early `return` from the handler, it skips
+> `releaseQueues()` — so if bucketing has already happened, that visitor's exposure is dropped while
+> the other arm's is flushed. The same applies to a `try`/`catch` that falls back to
+> `fetchOrigin(request, env)`: flush first, or bucket after.
 
 ---
 

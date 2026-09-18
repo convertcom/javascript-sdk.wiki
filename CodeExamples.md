@@ -153,6 +153,11 @@ const features: BucketedFeature[] = userContext.runFeatures({
   visitorProperties: { tier: 'premium' },
   typeCasting: true
 });
+
+// Narrowed to specific experiences:
+const features: BucketedFeature[] = userContext.runFeatures({
+  experienceKeys: ['specific-experience-key']
+});
 ```
 
 **Parameters:**
@@ -161,8 +166,11 @@ const features: BucketedFeature[] = userContext.runFeatures({
 |-----------|------|----------|-------------|
 | attributes | object | No | See [Attributes Object](Initialization#attributes-object), plus: |
 | | | | `typeCasting`: boolean - auto-convert values to the variable's defined type (default: `true`) |
+| | | | `experienceKeys`: string[] - limit evaluation to specific experiences only. Honored from `@convertcom/js-sdk` 5.0.2; earlier versions accepted the field on this call and ignored it |
 
 **Returns:** `Array<BucketedFeature>`
+
+`experienceKeys` narrows which experiences are bucketed, not which features come back. `runFeatures` reports every declared feature either way: one resolved from a bucketed variation is returned `enabled` with its `experienceKey` and variables, and every remaining declared feature — including one only a filtered-out experience could have enabled — is appended with status `disabled`. Omitting `experienceKeys`, or passing an empty array, applies no filter and evaluates every experience; a key matching no experience in the config is skipped without an error. The narrowing and the disabled-feature backfill are both `FeatureManager.runFeatures` in `@convertcom/js-sdk`, which `Context.runFeatures` calls with `experienceKeys` as its `experiences` filter.
 
 #### Full Example
 

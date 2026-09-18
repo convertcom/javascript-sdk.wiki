@@ -89,7 +89,13 @@ Every `userContext` method that runs experiences or features accepts an optional
 | `forceVariationId` | string | — | Force a specific variation instead of bucketing the visitor |
 | `environment` | string | context value | Override the environment for this call |
 | `typeCasting` | boolean | `true` | Feature methods only — auto-convert variable values to their defined type |
-| `experienceKeys` | string[] | — | Feature methods only — limit evaluation to specific experiences |
+| `experienceKeys` | string[] | — | Feature methods only — limit evaluation to specific experiences. Honored by both `runFeature` and `runFeatures` from `@convertcom/js-sdk` 5.0.2; before that only `runFeature` applied it |
+
+All four run methods — `runExperience`, `runExperiences`, `runFeature` and `runFeatures` in `@convertcom/js-sdk` — forward the object you pass to the bucketing engine whole, so no field is dropped on the way in; the rows above marked "Feature methods only" are simply the ones nothing on the experience path consumes. Three values are resolved by the `Context` after that forwarding and therefore take precedence over what you pass:
+
+- `visitorProperties` is deep-merged over the properties given at context creation (and over the visitor's stored segments) rather than replacing them, so the engine receives the merged object.
+- `environment` falls back to the context's own environment whenever you omit it.
+- A preview context forces `enableTracking: false`, `enableStorage: false` and `suppressEvents: true`. While a preview is active these three cannot be re-enabled per call — the preview values are applied last and win.
 
 `enableStorage` and `suppressEvents` are what a preview context sets for you to leave zero trace; you rarely set them by hand. See [QA & Preview](qa-and-preview).
 

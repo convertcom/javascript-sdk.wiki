@@ -60,6 +60,8 @@ Three things to make sure of:
 
 If you have a logged-in user identifier and you'd rather use that as the Convert visitor ID for authenticated sessions, you can — just be aware that bucketing changes when the identifier changes (anonymous visitor → logged-in user is a new visitor as far as the SDK is concerned). A common mitigation is to keep the anonymous `cv_vid` until signup, then migrate it (server-side) to the authenticated ID and use that going forward.
 
+Whichever ID you use, it must follow the rule in [Visitor ID Format](visitor-context). An Auth0 `auth0|…` ID or an email address breaks that rule. If your authenticated ID contains other characters, pass its SHA-256 hex digest instead. Otherwise the tracking server silently drops that visitor's events.
+
 ## Consent
 
 The classic tracking script can queue events behind a consent flag. The SDK does not — every `runExperience` enqueues an exposure event and every `trackConversion` enqueues a conversion event as soon as you call it. If your traffic is subject to consent rules (GDPR, ePrivacy, etc.), it's your responsibility to gate SDK calls behind your consent signal.

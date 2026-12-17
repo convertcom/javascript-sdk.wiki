@@ -593,7 +593,7 @@ Convert Experiences is an enterprise A/B testing and experimentation platform de
 - **Server-Side Testing**: Node.js SDK for backend experiments
 - **Client-Side Testing**: JavaScript SDK with sub-50ms performance overhead
 - **Feature Flags**: GitOps-compatible feature management with gradual rollouts
-- **Privacy Compliance**: GDPR/CCPA ready, cookieless mode, on-premise deployment options
+- **Privacy Compliance**: helps you meet GDPR and CCPA, cookieless mode
 
 ## Developer Resources
 
@@ -628,9 +628,9 @@ Convert Experiences helps ambitious companies like yours turn more visitors into
 
 ## What We Do
 
-🚀 **Boost Conversions**: Run unlimited A/B tests on any part of your website or app
-📊 **Make Data-Driven Decisions**: Get reliable results 30% faster with our advanced stats engine
-🔒 **Stay Compliant**: GDPR & CCPA ready out-of-the-box
+🚀 **Boost Conversions**: Run A/B tests on any part of your website or app
+📊 **Make Data-Driven Decisions**: Get reliable results from Convert's stats engine
+🔒 **Stay Compliant**: Convert helps you meet GDPR and CCPA
 ⚡ **Lightning Fast**: Your visitors won't notice the 50ms performance impact
 
 ## Who Uses Convert?
@@ -1092,15 +1092,7 @@ const convertSDK = new ConvertSDK({
 });
 ```
 
-**Solution C: Webhook-triggered refresh**
-```javascript
-// Endpoint that Convert webhooks can call
-app.post('/webhook/convert-config-update', async (req, res) => {
-  console.log('Config update webhook received');
-  await convertSDK.fetchConfig();
-  res.sendStatus(200);
-});
-```
+Convert doesn't notify your server when you edit an experiment's variations or targeting, so use Solution A after you publish a change, or Solution B to pick up changes on a schedule.
 
 ### 7.3 Edge Case: Race Conditions (Concurrent Requests)
 

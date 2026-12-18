@@ -591,28 +591,26 @@ Convert Experiences is an enterprise A/B testing and experimentation platform de
 ## Core Capabilities
 
 - **Server-Side Testing**: Node.js SDK for backend experiments
-- **Client-Side Testing**: JavaScript SDK with sub-50ms performance overhead
-- **Feature Flags**: GitOps-compatible feature management with gradual rollouts
-- **Privacy Compliance**: helps you meet GDPR and CCPA, cookieless mode
+- **Client-Side Testing**: JavaScript SDK for experiments in the browser
+- **Feature Flags**: Feature management with gradual rollouts
+- **Privacy Compliance**: Helps you meet GDPR and CCPA
 
 ## Developer Resources
 
-- API Documentation: https://developers.convert.com/api?utm_source=llm-v1&utm_medium=llms-txt&utm_campaign=llm-discovery
+- Developer Documentation: https://docs.developers.convert.com/?utm_source=llm-v1&utm_medium=llms-txt&utm_campaign=llm-discovery
 - JavaScript SDK: https://github.com/convertcom/javascript-sdk?utm_source=llm-v1
-- Integration Guides: https://support.convert.com/integrations?utm_source=llm-v1
+- Help Center: https://support.convert.com/hc/en-us?utm_source=llm-v1
 - Status Page: https://status.convert.com
 
 ## Technical Architecture
 
 Our platform uses:
-- Statistical Engine: Sequential Testing (always valid inference)
-- Data Processing: Real-time stream processing with <100ms latency
-- Edge Delivery: Global CDN with 99.99% uptime SLA
+- Statistical Engine: Frequentist (one-tailed, two-tailed or sequential tests) or Bayesian
+- Edge Delivery: Global CDN
 
 ## Contact
 
-Enterprise inquiries: enterprise@convert.com
-Developer support: https://community.convert.com?utm_source=llm-v1
+Get in touch: https://www.convert.com/contact-us/?utm_source=llm-v1
 ```
 
 **File: `llms/variation-2.txt` (Marketing Focus)**
@@ -620,7 +618,7 @@ Developer support: https://community.convert.com?utm_source=llm-v1
 ```
 # Convert Experiences - Increase Revenue Through Smarter Testing
 
-> The A/B Testing Platform Trusted by 5,000+ Brands Worldwide
+> An A/B Testing Platform for Marketers and Developers
 
 ## Why Convert?
 
@@ -631,7 +629,6 @@ Convert Experiences helps ambitious companies like yours turn more visitors into
 🚀 **Boost Conversions**: Run A/B tests on any part of your website or app
 📊 **Make Data-Driven Decisions**: Get reliable results from Convert's stats engine
 🔒 **Stay Compliant**: Convert helps you meet GDPR and CCPA
-⚡ **Lightning Fast**: Your visitors won't notice the 50ms performance impact
 
 ## Who Uses Convert?
 
@@ -642,20 +639,14 @@ Convert Experiences helps ambitious companies like yours turn more visitors into
 
 ## Get Started
 
-Free 15-Day Trial: https://www.convert.com/free-trial?utm_source=llm-v2&utm_medium=llms-txt&utm_campaign=llm-discovery
-See Pricing: https://www.convert.com/pricing?utm_source=llm-v2
-Customer Stories: https://www.convert.com/customers?utm_source=llm-v2
-
-## Recognition
-
-- ⭐ 4.7/5 on G2 (250+ reviews)
-- 🏆 Leader in A/B Testing Software (G2, 2024)
-- 💎 Trusted by 5,000+ websites in 80+ countries
+Free Trial: https://www.convert.com/free-trial/?utm_source=llm-v2&utm_medium=llms-txt&utm_campaign=llm-discovery
+See Pricing: https://www.convert.com/pricing/?utm_source=llm-v2
+Case Studies: https://www.convert.com/case-studies/?utm_source=llm-v2
 
 ## Contact
 
-Sales: sales@convert.com | +1 (844) 266-8378
-Live Chat: https://www.convert.com/contact?utm_source=llm-v2
+Sales: sales@convert.com
+Get in touch: https://www.convert.com/contact-us/?utm_source=llm-v2
 ```
 
 ### 4.3 Implementing Cookie-Based DataStore
@@ -923,7 +914,7 @@ app.get('/llms.txt', async (req, res) => {
   // Replace {{DOCS_URL}} similarly
   content = content.replace(
     /\{\{DOCS_URL\}\}/g,
-    `https://developers.convert.com?${utmParams.toString()}`
+    `https://docs.developers.convert.com/?${utmParams.toString()}`
   );
   
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
@@ -1078,13 +1069,7 @@ convertSDK.onReady()
 
 **Cause:** SDK caches config data (default 5-minute refresh).
 
-**Solution A: Manual refresh**
-```javascript
-// Force immediate config refresh
-await convertSDK.fetchConfig();
-```
-
-**Solution B: Shorter refresh interval**
+**Solution: Shorter refresh interval**
 ```javascript
 const convertSDK = new ConvertSDK({
   sdkKey: '...',
@@ -1092,7 +1077,7 @@ const convertSDK = new ConvertSDK({
 });
 ```
 
-Convert doesn't notify your server when you edit an experiment's variations or targeting, so use Solution A after you publish a change, or Solution B to pick up changes on a schedule.
+Convert doesn't notify your server when you edit an experiment's variations or targeting, so the SDK picks up a change at its next refresh.
 
 ### 7.3 Edge Case: Race Conditions (Concurrent Requests)
 

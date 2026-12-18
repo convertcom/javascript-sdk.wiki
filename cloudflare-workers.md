@@ -173,7 +173,7 @@ const configCache = new EdgeConfigCache(
 // Serves from edge cache when available, fetches from CDN on cache miss
 const configData = await configCache.getConfig();
 
-// Force refresh (e.g. triggered by a webhook or cron)
+// Force refresh (e.g. from a cron trigger, or a few minutes after you publish a change)
 await configCache.refreshConfig();
 ```
 
@@ -633,7 +633,7 @@ Without this, the SDK's internal `setTimeout`-based release timer will never fir
 
 ### Edge Cache Serving Stale Config
 
-**Fix:** Call `configCache.refreshConfig()` programmatically (e.g. via a cron trigger or webhook endpoint). This fetches with `cacheTtl: 0` which bypasses the edge cache.
+**Fix:** Call `configCache.refreshConfig()` programmatically (e.g. from a cron trigger, or a few minutes after you publish a change). This fetches with `cacheTtl: 0` which bypasses the edge cache.
 
 ---
 

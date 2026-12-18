@@ -47,7 +47,7 @@ const config = {
 | `environment` | string | No | — | Environment to match rules against (`'staging'` or `'production'`). |
 | `data` | object | Yes (or `sdkKey`) | — | Static project configuration object (alternative to `sdkKey`). |
 | `dataStore` | object \| null | No | `null` | Persistent DataStore for bucketing decisions across sessions. Must implement `get(key)` and `set(key, value)`. |
-| `dataRefreshInterval` | number | No | `300000` | How often (in ms) to refresh configuration from the CDN. |
+| `dataRefreshInterval` | number | No | `300000` | How often (in ms) to refresh configuration from the CDN. From `@convertcom/js-sdk` 5.0.3 the SDK also fetches again one interval after a failed fetch. See [When the config fetch fails](Initialization#when-the-config-fetch-fails). |
 | `debugToken` | string | No | — | QA/debug secret that widens the config fetch to every non-archived experience, drafts and paused ones included. See [Debug Token](#debug-token) below. |
 
 ### `logger`

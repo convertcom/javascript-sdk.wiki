@@ -35,6 +35,17 @@ convert.onReady().then(() => {
 });
 ```
 
+### When the config fetch fails
+
+From `@convertcom/js-sdk` 5.0.3, the SDK retries a failed config fetch and keeps refreshing after a fetch that still fails:
+
+- **Each fetch retries a transient failure twice**, 100 ms after the first attempt fails and 300 ms after the second. A request that got no response, or a `5xx` status, is transient. Any other status, such as a `404`, fails the fetch at once. Each retry logs a warning that omits the request URL, so it never exposes a `debugToken`. This is `ApiManager.getConfig` in `@convertcom/js-sdk-api`. The on-demand fetch behind `setPreview()` does not retry.
+- **A fetch that still fails** logs one error, keeps the configuration the SDK already holds, and fires neither `ready` nor `config.updated`.
+- **The next fetch starts `dataRefreshInterval` after the failed one ended**, as after a success. Before 5.0.3, a failed fetch ended the refresh cycle. This is `Core.fetchConfig` in `@convertcom/js-sdk`.
+- **`onReady()` waits for the most recent fetch.** After a failed fetch it rejects, even while an earlier configuration is still held, until a later refresh succeeds.
+
+If the first fetch fails, `createContext()` returns `null` until a fetch succeeds. The SDK fires `SystemEvents.READY` on the first fetch that succeeds. To recover from a startup outage without a restart, subscribe to that event instead of relying on one `onReady()` call. [Code Examples](CodeExamples#subscribing-to-events) shows the subscription.
+
 ## Using Static Configuration
 
 Provide a project configuration object directly. The config data can be fetched from `https://cdn-4.convertexperiments.com/api/v1/config/{account_id}/{project_id}`.

@@ -25,7 +25,7 @@ This wiki contains two types of pages:
 |------|-------------|
 | [Quickstart](Quickstart) | Step-by-step JS/TS setup and first experiment |
 | [Installation](Installation) | Install via npm, yarn, or CDN |
-| [Initialization](Initialization) | Import patterns, SDK Key init, static config, `onReady()` |
+| [Initialization](Initialization) | Import patterns, SDK Key init, static config, `onReady()`, and what happens when the config fetch fails (retries, refresh, a late `ready`) |
 | [Configuration Options](Configuration) | Full SDK config reference, including the `debugToken` QA option |
 | [TypeScript Types](ConfigTypes) | Where the types come from — generated config entity types vs. the hand-written SDK surface, and how to import them |
 | [Code Examples](CodeExamples) | Complete JS/TS examples for all SDK methods, including `setPreview()` |
